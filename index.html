@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Corner Analytics — Over/Under Corner Model</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Fixtures Explorer: Top 5 European Leagues -->
+    <section class="panel fixtures-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Fixtures — Top 5 Leagues (Dec 18–22, 2026) &amp; UCL / UEL / UECL</h2>
+          <span class="hint">League filter: 1x = Show (Green) • 2x = Hide (Red) • 3x = Reset — click Sort again to reverse (&uarr;/&darr;)</span>
+        </div>
+        <div class="fixtures-controls">
+          <span id="matchCountBadge" class="match-count-badge">Showing <strong>0</strong> matches</span>
+          <span id="signalSummaryBadge" class="signal-summary-badge" title="Breakdown of Top Picks (≥58%) in current view"></span>
+          <input id="fixtureSearch" class="fixture-search" type="text" placeholder="Search team..." />
+          <button id="toggleFiltersBtn" class="btn btn-secondary btn-xs" type="button" title="Show or hide filter rows">Filters</button>
+          <button id="groupByLeagueBtn" class="btn btn-secondary btn-xs" type="button" title="Toggle grouping matches by league">Group by League</button>
+          <button id="toggleAllGroupsBtn" class="btn btn-secondary btn-xs" type="button" style="display:none;" title="Collapse or expand all league groups">Collapse All</button>
+          <button id="resetFiltersBtn" class="btn btn-secondary btn-xs" type="button">Reset Filters</button>
+          <button id="toggleFixturesBtn" class="btn btn-secondary btn-xs" type="button">Toggle Table</button>
+        </div>
+      </div>
+
+      <div id="fixturesCollapseWrap">
+        <div id="activeFiltersBar" class="active-filters-bar" style="display:none;"></div>
+        <div id="filtersWrap" class="slicer-stack">
+          <div class="slicer-row">
+            <span class="slicer-label">League</span>
+            <div class="league-pills" id="fixtureLeaguePills">
+              <button class="pill-btn active" data-league="all" type="button" title="League filter: 1x = Show (Green) • 2x = Hide (Red) • 3x = Reset — click Sort again to reverse (↑/↓)">All</button>
+              <button class="pill-btn" data-league="epl" type="button">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</button>
+              <button class="pill-btn" data-league="bundesliga" type="button">🇩🇪 Bundesliga</button>
+              <button class="pill-btn" data-league="bundesliga2" type="button">🇩🇪 2. Bundesliga</button>
+              <button class="pill-btn" data-league="laliga" type="button">🇪🇸 La Liga</button>
+              <button class="pill-btn" data-league="segunda" type="button">🇪🇸 Spain Segunda</button>
+              <button class="pill-btn" data-league="seriea" type="button">🇮🇹 Serie A</button>
+              <button class="pill-btn" data-league="ligue1" type="button">🇫🇷 Ligue 1</button>
+              <button class="pill-btn" data-league="ucl" type="button">🇪🇺 UCL</button>
+              <button class="pill-btn" data-league="uel" type="button">🇪🇺 Europa (UEL)</button>
+              <button class="pill-btn" data-league="uecl" type="button">🇪🇺 Conference (UECL)</button>
+              <button class="pill-btn" data-league="eredivisie" type="button">🇳🇱 Eredivisie</button>
+              <button class="pill-btn" data-league="championship" type="button">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Championship</button>
+              <button class="pill-btn" data-league="j1" type="button">🇯🇵 J1 League</button>
+              <button class="pill-btn" data-league="aleague" type="button">🇦🇺 A-League Men</button>
+            </div>
+          </div>
+
+          <div class="slicer-row">
+            <span class="slicer-label">Date</span>
+            <div class="league-pills" id="dateSlicer">
+              <button class="pill-btn active" data-date="all" type="button">All Dates</button>
+              <button class="pill-btn" data-date="today" type="button">Today</button>
+              <button class="pill-btn" data-date="2026-12-18" type="button">Fri 18/12</button>
+              <button class="pill-btn" data-date="2026-12-19" type="button">Sat 19/12</button>
+              <button class="pill-btn" data-date="2026-12-20" type="button">Sun 20/12</button>
+              <button class="pill-btn" data-date="2026-12-21" type="button">Mon 21/12</button>
+              <button class="pill-btn" data-date="2026-12-22" type="button">Tue 22/12</button>
+              <button class="pill-btn" data-date="2027-01" type="button">Jan 2027</button>
+            </div>
+          </div>
+
+          <div class="slicer-row">
+            <span class="slicer-label">Time</span>
+            <div class="league-pills" id="timeSlicer">
+              <button class="pill-btn active" data-time="all" type="button">All Times</button>
+              <button class="pill-btn" data-time="live" type="button">Live</button>
+              <button class="pill-btn" data-time="incoming" type="button">Incoming</button>
+              <button class="pill-btn" data-time="prime" type="button">Prime (17:30–23:30)</button>
+              <button class="pill-btn" data-time="late" type="button">Late Night (00:00–03:30)</button>
+            </div>
+          </div>
+
+          <div class="slicer-row">
+            <span class="slicer-label">Filter @ 9.5</span>
+            <div class="league-pills" id="signalSlicer">
+              <button class="pill-btn active" data-signal="all" type="button">All Matches</button>
+              <button class="pill-btn" data-signal="picks" type="button">Top Picks (&ge;58%)</button>
+              <button class="pill-btn" data-signal="strong" type="button">Strong (&ge;62%)</button>
+              <button class="pill-btn" data-signal="over" type="button">Over 9.5 (&ge;58%)</button>
+              <button class="pill-btn" data-signal="under" type="button">Under 9.5 (&ge;58%)</button>
+            </div>
+          </div>
+
+          <div class="slicer-row">
+            <span class="slicer-label">Sort By</span>
+            <div class="league-pills" id="sortSlicer">
+              <button class="pill-btn active" data-sort="time" data-label="Date / Time" type="button">Date / Time &uarr;</button>
+              <button class="pill-btn" data-sort="tod" data-label="Time of Day" type="button">Time of Day</button>
+              <button class="pill-btn" data-sort="league" data-label="League" type="button">League</button>
+              <button class="pill-btn" data-sort="home" data-label="Home A–Z" type="button">Home A–Z</button>
+              <button class="pill-btn" data-sort="lam" data-label="Exp. Corners" type="button">Exp. Corners</button>
+              <button class="pill-btn" data-sort="over95" data-label="Over 9.5 %" type="button">Over 9.5 %</button>
+              <button class="pill-btn" data-sort="prob" data-label="Confidence %" type="button">Confidence %</button>
+              <button class="pill-btn" id="hidePassBtn" type="button" title="Toggle hiding matches with Pass signal (&lt;58%)">Hide Pass</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap fixtures-scroll">
+          <table class="data-table fixtures-table">
+            <thead id="fixturesThead">
+              <tr>
+                <th class="sortable-th sort-active" data-sort="time">Date / Time (ICT)<span class="sort-arrow">&uarr;</span></th>
+                <th class="sortable-th" data-sort="home">Home<span class="sort-arrow"></span></th>
+                <th class="sortable-th" data-sort="away">Away<span class="sort-arrow"></span></th>
+                <th class="sortable-th" data-sort="lam">Exp. (&lambda;)<span class="sort-arrow"></span></th>
+                <th class="sortable-th" data-sort="over95">Over 9.5<span class="sort-arrow"></span></th>
+                <th class="sortable-th" data-sort="prob">Pick @ 9.5 (Min Odds)<span class="sort-arrow"></span></th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="fixturesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <!-- Left Column: Inputs & Model Config -->
+      <section class="panel input-panel">
+        <div class="panel-header">
+          <h2>1. Matchup &amp; Corner Statistics</h2>
+          <span class="hint">Home/Away split or 5–10 match average recommended</span>
+        </div>
+
+        <div class="league-row">
+          <label class="field">
+            <span>League Preset</span>
+            <select id="leaguePreset">
+              <option value="bundesliga">🇩🇪 Bundesliga (Avg 5.65 / 4.70)</option>
+              <option value="bundesliga2">🇩🇪 2. Bundesliga (Avg 5.77 / 5.24)</option>
+              <option value="epl">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (Avg 5.80 / 4.65)</option>
+              <option value="laliga">🇪🇸 La Liga (Avg 5.50 / 4.30)</option>
+              <option value="segunda">🇪🇸 Spain Segunda (Avg 5.26 / 4.29)</option>
+              <option value="seriea">🇮🇹 Serie A (Avg 5.30 / 4.30)</option>
+              <option value="ligue1">🇫🇷 Ligue 1 (Avg 4.77 / 4.38)</option>
+              <option value="ucl">🇪🇺 Champions League (Avg 5.20 / 4.30)</option>
+              <option value="uel">🇪🇺 Europa League (Avg 5.67 / 4.05)</option>
+              <option value="uecl">🇪🇺 Conference League (Avg 5.30 / 4.35)</option>
+              <option value="eredivisie">🇳🇱 Eredivisie (Avg 5.70 / 4.40)</option>
+              <option value="championship">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Championship (Avg 5.20 / 5.20)</option>
+              <option value="j1">🇯🇵 J1 League (Avg 5.15 / 4.31)</option>
+              <option value="aleague">🇦🇺 A-League Men (Avg 5.21 / 4.26)</option>
+              <option value="custom">Custom League Averages</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>League Home Avg</span>
+            <input id="lgHomeAvg" type="number" step="0.05" min="1" max="15" value="5.65" />
+          </label>
+          <label class="field">
+            <span>League Away Avg</span>
+            <input id="lgAwayAvg" type="number" step="0.05" min="1" max="15" value="4.70" />
+          </label>
+        </div>
+
+        <div class="teams-grid">
+          <!-- Home Team -->
+          <div class="team-card home-card">
+            <div class="team-card-title">
+              <span class="dot home-dot"></span>
+              <span>Home Team</span>
+            </div>
+            <label class="field">
+              <span>Select from Top 5 Leagues</span>
+              <select id="homeTeamSelect"></select>
+            </label>
+            <label class="field">
+              <span>Home Team Name</span>
+              <input id="homeName" type="text" value="FC Bayern München" placeholder="e.g. FC Bayern München" />
+            </label>
+            <div class="two-col">
+              <label class="field">
+                <span>Corners For / Match</span>
+                <input id="homeFor" type="number" step="0.05" min="0" max="20" value="7.80" />
+              </label>
+              <label class="field">
+                <span>Corners Against / Match</span>
+                <input id="homeAgainst" type="number" step="0.05" min="0" max="20" value="1.80" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Tactical / Lineup Adjustment (<strong id="homeModLabel">0%</strong>)</span>
+              <input id="homeMod" type="range" min="-20" max="20" step="1" value="0" />
+              <div class="range-scale"><span>-20% (Rotated)</span><span>0%</span><span>+20% (Heavy Wing Play)</span></div>
+            </label>
+          </div>
+
+          <!-- Away Team -->
+          <div class="team-card away-card">
+            <div class="team-card-title">
+              <span class="dot away-dot"></span>
+              <span>Away Team</span>
+            </div>
+            <label class="field">
+              <span>Select from Top 5 Leagues</span>
+              <select id="awayTeamSelect"></select>
+            </label>
+            <label class="field">
+              <span>Away Team Name</span>
+              <input id="awayName" type="text" value="SC Paderborn 07" placeholder="e.g. SC Paderborn 07" />
+            </label>
+            <div class="two-col">
+              <label class="field">
+                <span>Corners For / Match</span>
+                <input id="awayFor" type="number" step="0.05" min="0" max="20" value="3.70" />
+              </label>
+              <label class="field">
+                <span>Corners Against / Match</span>
+                <input id="awayAgainst" type="number" step="0.05" min="0" max="20" value="7.00" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Tactical / Lineup Adjustment (<strong id="awayModLabel">0%</strong>)</span>
+              <input id="awayMod" type="range" min="-20" max="20" step="1" value="0" />
+              <div class="range-scale"><span>-20% (Ultra Low Block)</span><span>0%</span><span>+20% (Open Counter)</span></div>
+            </label>
+          </div>
+        </div>
+
+        <div class="model-box">
+          <h3>Statistical Model Settings</h3>
+          <div class="three-col">
+            <label class="field">
+              <span>Expected Lambda (&lambda;) Formula</span>
+              <select id="blendMode">
+                <option value="blend">Balanced 50/50 (Recommended)</option>
+                <option value="multiplicative">Multiplicative (League-Adjusted)</option>
+                <option value="simple">Simple Average (For/Against)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Distribution Model</span>
+              <select id="distMode">
+                <option value="negbin">Negative Binomial (Overdispersed)</option>
+                <option value="poisson">Poisson Distribution</option>
+              </select>
+            </label>
+            <label class="field" id="dispField">
+              <span>Variance / Mean Ratio</span>
+              <input id="varMultiplier" type="number" step="0.05" min="1.00" max="2.50" value="1.20" />
+            </label>
+          </div>
+          <div class="two-col" style="margin-top: 10px;">
+            <label class="field">
+              <span>First Half Share (1H %)</span>
+              <input id="fhShare" type="number" step="1" min="30" max="65" value="46" />
+            </label>
+            <label class="field">
+              <span>Match Note</span>
+              <input id="matchNote" type="text" value="" placeholder="Injuries, weather, game state..." />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Results, Chart & EV Calculator -->
+      <section class="panel output-panel">
+        <div class="panel-header">
+          <h2>2. Probability Output</h2>
+          <span class="badge-live" id="modelBadge">Negative Binomial • Balanced</span>
+        </div>
+
+        <!-- KPI Summary -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label" id="kpiHomeLabel">Home Expected</div>
+            <div class="kpi-value home-color" id="kpiHomeVal">0.00</div>
+            <div class="kpi-sub">corners</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" id="kpiAwayLabel">Away Expected</div>
+            <div class="kpi-value away-color" id="kpiAwayVal">0.00</div>
+            <div class="kpi-sub">corners</div>
+          </div>
+          <div class="kpi-card kpi-total">
+            <div class="kpi-label">Expected Total (&lambda;)</div>
+            <div class="kpi-value" id="kpiTotalVal">0.00</div>
+            <div class="kpi-sub" id="kpiModeRange">IQR 50%: -</div>
+          </div>
+        </div>
+
+        <!-- Probability Distribution SVG -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <span>Total Corners Probability Distribution (0–18+)</span>
+            <span class="chart-legend">
+              <i class="legend-dot"></i> Probability (%)
+            </span>
+          </div>
+          <div id="distChart" class="dist-chart" aria-label="Corner probability distribution chart"></div>
+        </div>
+
+        <!-- Market Tabs -->
+        <div class="tabs-bar" role="tablist">
+          <button class="tab-btn active" data-tab="ft" type="button">Full Time (FT O/U)</button>
+          <button class="tab-btn" data-tab="fh" type="button">First Half (1H O/U)</button>
+          <button class="tab-btn" data-tab="team" type="button">Team Corners</button>
+          <button class="tab-btn" data-tab="hdp" type="button">Corner Handicap</button>
+        </div>
+
+        <div class="market-click-hint hint">Click any row below to load that line into <strong>3. Bet Value Check</strong></div>
+        <div id="tabContent" class="table-wrap"></div>
+
+        <!-- EV & Bankroll Calculator -->
+        <div class="ev-card">
+          <div class="ev-header">
+            <h3>3. Bet Value Check</h3>
+            <span class="hint">Is the bookmaker's price worth betting?</span>
+          </div>
+          <div class="ev-inputs">
+            <label class="field">
+              <span>Market</span>
+              <select id="evMarket">
+                <option value="ft">Full Time Corners (FT)</option>
+                <option value="fh">First Half Corners (1H)</option>
+                <option value="home">Home Team Corners</option>
+                <option value="away">Away Team Corners</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Pick</span>
+              <select id="evSide">
+                <option value="over">Over</option>
+                <option value="under">Under</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Line</span>
+              <input id="evLine" type="number" step="0.5" min="0.5" max="20.5" value="9.5" />
+            </label>
+            <label class="field">
+              <span>Odds Type</span>
+              <select id="oddsFormat">
+                <option value="decimal">Decimal (1.92)</option>
+                <option value="hk" selected>HK (0.92)</option>
+                <option value="malay">Malay (0.92 / -0.85)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Odds Offered</span>
+              <input id="evOdds" type="number" step="0.01" value="0.90" />
+            </label>
+            <label class="field">
+              <span>Your Budget</span>
+              <input id="bankroll" type="number" step="50" min="1" value="1000" />
+            </label>
+          </div>
+
+          <div class="ev-results">
+            <div class="ev-stat">
+              <span class="ev-stat-label">Win Chance (Model)</span>
+              <strong id="evModelProb">-</strong>
+              <span class="ev-stat-sub" id="evModelSub">-</span>
+            </div>
+            <div class="ev-stat">
+              <span class="ev-stat-label">Odds Break-Even</span>
+              <strong id="evImpliedProb">-</strong>
+              <span class="ev-stat-sub" id="evImpliedSub">-</span>
+            </div>
+            <div class="ev-stat">
+              <span class="ev-stat-label">Expected Return</span>
+              <strong id="evValue">-</strong>
+              <span class="ev-stat-sub" id="evValueSub">-</span>
+            </div>
+            <div class="ev-stat">
+              <span class="ev-stat-label">Suggested Bet</span>
+              <strong id="evStake">-</strong>
+              <span class="ev-stat-sub" id="evStakeSub">-</span>
+            </div>
+          </div>
+          <div id="evVerdict" class="ev-verdict"></div>
+
+          <div class="ev-actions">
+            <button id="saveLogBtn" class="btn btn-primary" type="button">+ Save to Log</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Section: Match Tracker & Backtest Log -->
+    <section class="panel tracker-panel">
+      <div class="panel-header">
+        <div>
+          <h2>4. Match Log &amp; Backtest Tracker</h2>
+          <span class="hint">Stored locally in browser LocalStorage with CSV export/import</span>
+        </div>
+        <div class="tracker-actions">
+          <button id="exportCsvBtn" class="btn btn-secondary" type="button">Export CSV</button>
+          <label class="btn btn-secondary file-btn">
+            Import CSV
+            <input id="importCsvInput" type="file" accept=".csv" hidden />
+          </label>
+          <button id="clearLogBtn" class="btn btn-danger" type="button">Clear Log</button>
+        </div>
+      </div>
+
+      <div class="tracker-summary" id="trackerSummary"></div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="trackerTable">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Match</th>
+              <th>Market / Side</th>
+              <th>Exp (&lambda;)</th>
+              <th>Prob (%)</th>
+              <th>Odds</th>
+              <th>EV%</th>
+              <th>Stake</th>
+              <th>Result</th>
+              <th>PnL</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="trackerBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>Statistical corner probability model for analytical purposes only. Practice disciplined bankroll management.</p>
+    </footer>
+  </div>
+
+  <script src="model.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
