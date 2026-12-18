@@ -1290,3 +1290,100 @@ body {
   vertical-align: middle;
   cursor: help;
 }
+
+/* ==========================================================================
+   v23 Mobile Layout & Overflow Fixes
+   ========================================================================== */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.app-shell,
+.main-grid,
+.panel,
+#fixturesCollapseWrap,
+.slicer-stack,
+.slicer-row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  .app-shell {
+    padding: 10px 8px 36px;
+    gap: 10px;
+  }
+
+  .panel {
+    padding: 12px 10px;
+    overflow-x: hidden;
+  }
+
+  /* Constrain horizontal scroll strictly inside pill rows & tables */
+  .slicer-row {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .league-pills {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .league-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Fix table width & prevent overflowing outside the card */
+  .fixtures-scroll,
+  .table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .fixtures-table {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .fixtures-table th,
+  .fixtures-table td {
+    padding: 7px 6px;
+    font-size: 0.74rem;
+  }
+
+  /* Keep the header controls clean and full-width */
+  .fixtures-controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .match-count-badge,
+  .signal-summary-badge,
+  .fixture-search {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .signal-summary-badge {
+    justify-content: center;
+  }
+
+  .fixtures-controls .btn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
