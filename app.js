@@ -78,6 +78,18 @@
     kpiModeRange: document.getElementById("kpiModeRange"),
     distChart: document.getElementById("distChart"),
     tabContent: document.getElementById("tabContent"),
+    liveControlBox: document.getElementById("liveControlBox"),
+    liveStateBadge: document.getElementById("liveStateBadge"),
+    liveScope: document.getElementById("liveScope"),
+    liveMinute: document.getElementById("liveMinute"),
+    liveCorners: document.getElementById("liveCorners"),
+    liveHomeScore: document.getElementById("liveHomeScore"),
+    liveAwayScore: document.getElementById("liveAwayScore"),
+    liveFavMode: document.getElementById("liveFavMode"),
+    liveTempoAdj: document.getElementById("liveTempoAdj"),
+    liveTempoLabel: document.getElementById("liveTempoLabel"),
+    liveRemVal: document.getElementById("liveRemVal"),
+    liveProjVal: document.getElementById("liveProjVal"),
     evMarket: document.getElementById("evMarket"),
     evSide: document.getElementById("evSide"),
     evLine: document.getElementById("evLine"),
@@ -120,6 +132,17 @@
     sortSlicer: document.getElementById("sortSlicer"),
     hidePassBtn: document.getElementById("hidePassBtn"),
     fixturesBody: document.getElementById("fixturesBody"),
+    fixturesCards: document.getElementById("fixturesCards"),
+    mobileQuickBar: document.getElementById("mobileQuickBar"),
+    trackerCards: document.getElementById("trackerCards"),
+    statsPanelHeader: document.getElementById("statsPanelHeader"),
+    toggleStatsMobileBtn: document.getElementById("toggleStatsMobileBtn"),
+    statsBodyWrap: document.getElementById("statsBodyWrap"),
+    ambTeams: document.getElementById("ambTeams"),
+    ambMeta: document.getElementById("ambMeta"),
+    ambEditStatsBtn: document.getElementById("ambEditStatsBtn"),
+    ambGoLiveBtn: document.getElementById("ambGoLiveBtn"),
+    mobileBottomNav: document.getElementById("mobileBottomNav"),
   };
 
   let activeTab = "ft";
@@ -147,7 +170,7 @@
   let groupByLeague = false;
   let hidePass = false;
   let collapsedLeagues = new Set();
-  let activeFixtureId = "bl_bay_svw";
+  let activeFixtureId = "epl_ars_mun";
   let lastComputed = null;
 
   function escapeHtml(str) {
@@ -201,6 +224,13 @@
       varMultiplier: parseFloat(els.varMultiplier.value) || 1.2,
       fhShare: Math.min(0.65, Math.max(0.3, (parseFloat(els.fhShare.value) || 46) / 100)),
       matchNote: els.matchNote.value.trim(),
+      liveScope: els.liveScope ? els.liveScope.value : "ft",
+      liveMinute: els.liveMinute ? Math.min(90, Math.max(0, parseFloat(els.liveMinute.value) || 0)) : 55,
+      liveCorners: els.liveCorners ? Math.max(0, Math.round(parseFloat(els.liveCorners.value) || 0)) : 5,
+      liveHomeScore: els.liveHomeScore ? Math.max(0, Math.round(parseFloat(els.liveHomeScore.value) || 0)) : 0,
+      liveAwayScore: els.liveAwayScore ? Math.max(0, Math.round(parseFloat(els.liveAwayScore.value) || 0)) : 0,
+      liveFavMode: els.liveFavMode ? els.liveFavMode.value : "auto",
+      liveTempoAdj: els.liveTempoAdj ? parseFloat(els.liveTempoAdj.value) || 0 : 0,
     };
   }
 
@@ -225,7 +255,7 @@
     const barGap = 4;
     const barW = chartW / bars.length - barGap;
 
-    const evLineVal = els.evMarket && els.evMarket.value === "ft" ? parseFloat(els.evLine.value) : NaN;
+    const evLineVal = els.evMarket && (els.evMarket.value === "ft" || els.evMarket.value === "live") ? parseFloat(els.evLine.value) : NaN;
     const hasLine = Number.isFinite(evLineVal) && evLineVal >= 0 && evLineVal <= maxDisplay;
     const svgBars = bars
       .map((b, i) => {
@@ -263,8 +293,15 @@
     `;
   }
 
+  function syncLiveBoxVisibility() {
+    if (!els.liveControlBox) return;
+    const show = activeTab === "live" || (els.evMarket && els.evMarket.value === "live");
+    els.liveControlBox.style.display = show ? "" : "none";
+  }
+
   function renderMarketTable(computed) {
-    const { state, homePMF, awayPMF, totalPMF, fhTotalPMF } = computed;
+    const { state, homePMF, awayPMF, totalPMF, fhTotalPMF, shTotalPMF, liveInfo, liveTotalPMF } = computed;
+    syncLiveBoxVisibility();
 
     if (activeTab === "ft") {
       const lines = [7.5, 8.5, 9.0, 9.5, 10.0, 10.5, 11.5, 12.5];
@@ -326,6 +363,94 @@
           <thead>
             <tr>
               <th>Line (1H)</th>
+              <th>Over Prob</th>
+              <th>Fair Odds Over</th>
+              <th>Push</th>
+              <th>Under Prob</th>
+              <th>Fair Odds Under</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    } else if (activeTab === "sh") {
+      const shPct = Math.round((1 - state.fhShare) * 100);
+      const shExp = (computed.expected.totalLambda * (1 - state.fhShare)).toFixed(2);
+      const lines = [3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.5];
+      const rows = lines
+        .map((line) => {
+          const { pOver, pPush, pUnder } = M.lineProbabilities(shTotalPMF, line);
+          const adjOver = pOver / (1 - pPush || 1);
+          const adjUnder = pUnder / (1 - pPush || 1);
+          return `
+            <tr class="clickable-market-row" data-market="sh" data-line="${line.toFixed(1)}" data-side="${pOver >= pUnder ? "over" : "under"}" title="Click to load 2H ${line.toFixed(1)} into Bet Value Check">
+              <td><strong>${line.toFixed(1)}</strong></td>
+              <td>${probPill(pOver)}</td>
+              <td>${formatOdds(adjOver)}</td>
+              <td>${pPush > 0.001 ? (pPush * 100).toFixed(1) + "%" : "-"}</td>
+              <td>${probPill(pUnder)}</td>
+              <td>${formatOdds(adjUnder)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      els.tabContent.innerHTML = `
+        <div class="hint" style="margin-bottom:6px;">2nd Half Share: <strong>${shPct}%</strong> · Expected 2H Corners: <strong>${shExp}</strong></div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Line (2H)</th>
+              <th>Over Prob</th>
+              <th>Fair Odds Over</th>
+              <th>Push</th>
+              <th>Under Prob</th>
+              <th>Fair Odds Under</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    } else if (activeTab === "live") {
+      const c = liveInfo.currentCorners;
+      const center = Math.max(c + 0.5, Math.round(liveInfo.projFinalTotal) + 0.5);
+      const candidateOffsets = [-2.5, -1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.5];
+      const seen = new Set();
+      const lines = [];
+      candidateOffsets.forEach((off) => {
+        const L = Math.max(c + 0.5, Number((Math.floor(center) + off).toFixed(1)));
+        if (L > c && !seen.has(L)) {
+          seen.add(L);
+          lines.push(L);
+        }
+      });
+      lines.sort((a, b) => a - b);
+
+      const scopeTag = liveInfo.scope === "fh" ? "1H Live" : "FT Live";
+      const rows = lines
+        .map((line) => {
+          const { pOver, pPush, pUnder } = M.lineProbabilities(liveTotalPMF, line);
+          const adjOver = pOver / (1 - pPush || 1);
+          const adjUnder = pUnder / (1 - pPush || 1);
+          const needOver = Math.floor(line - c) + 1;
+          return `
+            <tr class="clickable-market-row" data-market="live" data-line="${line.toFixed(1)}" data-side="${pOver >= pUnder ? "over" : "under"}" title="Click to load Live ${line.toFixed(1)} into Bet Value Check">
+              <td><strong>${line.toFixed(1)}</strong> <span class="hint">(need +${needOver})</span></td>
+              <td>${probPill(pOver)}</td>
+              <td>${formatOdds(adjOver)}</td>
+              <td>${pPush > 0.001 ? (pPush * 100).toFixed(1) + "%" : "-"}</td>
+              <td>${probPill(pUnder)}</td>
+              <td>${formatOdds(adjUnder)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      els.tabContent.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Line (${scopeTag})</th>
               <th>Over Prob</th>
               <th>Fair Odds Over</th>
               <th>Push</th>
@@ -416,8 +541,11 @@
     const rawOdds = parseFloat(els.evOdds.value);
     const bankroll = parseFloat(els.bankroll.value) || 0;
 
+    syncLiveBoxVisibility();
     let pmf = lastComputed.totalPMF;
     if (market === "fh") pmf = lastComputed.fhTotalPMF;
+    else if (market === "sh") pmf = lastComputed.shTotalPMF;
+    else if (market === "live") pmf = lastComputed.liveTotalPMF;
     else if (market === "home") pmf = lastComputed.homePMF;
     else if (market === "away") pmf = lastComputed.awayPMF;
 
@@ -492,6 +620,44 @@
     const fhAwayPMF = M.getPMF(expected.awayLambda * state.fhShare, state.distMode, state.varMultiplier);
     const fhTotalPMF = M.convolvePMF(fhHomePMF, fhAwayPMF);
 
+    const shShare = 1 - state.fhShare;
+    const shHomePMF = M.getPMF(expected.homeLambda * shShare, state.distMode, state.varMultiplier);
+    const shAwayPMF = M.getPMF(expected.awayLambda * shShare, state.distMode, state.varMultiplier);
+    const shTotalPMF = M.convolvePMF(shHomePMF, shAwayPMF);
+
+    const liveInfo = M.estimateInPlayCorners({
+      homeLambda: expected.homeLambda,
+      awayLambda: expected.awayLambda,
+      fhShare: state.fhShare,
+      scope: state.liveScope,
+      minute: state.liveMinute,
+      currentCorners: state.liveCorners,
+      homeScore: state.liveHomeScore,
+      awayScore: state.liveAwayScore,
+      favMode: state.liveFavMode,
+      tempoAdj: state.liveTempoAdj,
+    });
+    const liveRemHomePMF = M.getPMF(liveInfo.remHomeLambda, state.distMode, state.varMultiplier);
+    const liveRemAwayPMF = M.getPMF(liveInfo.remAwayLambda, state.distMode, state.varMultiplier);
+    const liveRemTotalPMF = M.convolvePMF(liveRemHomePMF, liveRemAwayPMF);
+    const liveTotalPMF = M.shiftPMF(liveRemTotalPMF, liveInfo.currentCorners);
+
+    if (els.liveTempoLabel) {
+      els.liveTempoLabel.textContent = `${state.liveTempoAdj >= 0 ? "+" : ""}${state.liveTempoAdj}%`;
+    }
+    if (els.liveRemVal) {
+      els.liveRemVal.textContent = `+${liveInfo.remTotalLambda.toFixed(2)}`;
+    }
+    if (els.liveProjVal) {
+      els.liveProjVal.textContent = liveInfo.projFinalTotal.toFixed(2);
+    }
+    if (els.liveStateBadge) {
+      els.liveStateBadge.textContent = liveInfo.stateLabel;
+      els.liveStateBadge.className =
+        "live-state-badge" +
+        (liveInfo.stateTone === "pos" ? " live-state-pos" : liveInfo.stateTone === "neg" ? " live-state-neg" : "");
+    }
+
     const range = M.centralRange(totalPMF);
 
     els.kpiHomeLabel.textContent = `${state.homeName} Exp.`;
@@ -506,8 +672,19 @@
       state.blendMode === "multiplicative" ? "Multiplicative" : state.blendMode === "simple" ? "Simple Avg" : "Balanced 50/50";
     els.modelBadge.textContent = `${distLabel} • ${blendLabel}`;
 
-    lastComputed = { state, expected, homePMF, awayPMF, totalPMF, fhTotalPMF };
-    renderChart(totalPMF);
+    if (els.ambTeams) {
+      els.ambTeams.textContent = `${state.homeName} vs ${state.awayName}`;
+    }
+    if (els.ambMeta) {
+      const firstNote = state.matchNote ? state.matchNote.split("|")[0].trim() : "";
+      const presetText = els.leaguePreset && els.leaguePreset.selectedOptions[0]
+        ? els.leaguePreset.selectedOptions[0].textContent.replace(/\s*\(Avg.*\)/, "").trim()
+        : "";
+      els.ambMeta.textContent = firstNote || `${presetText} · Total λ ${expected.totalLambda.toFixed(2)}`;
+    }
+
+    lastComputed = { state, expected, homePMF, awayPMF, totalPMF, fhTotalPMF, shTotalPMF, liveInfo, liveTotalPMF };
+    renderChart(activeTab === "live" || (els.evMarket && els.evMarket.value === "live") ? liveTotalPMF : totalPMF);
     renderMarketTable(lastComputed);
     updateEV();
   }
@@ -607,6 +784,7 @@
     return {
       isPick,
       isStrong: prob >= 0.62,
+      isHot70: prob >= 0.70,
       side,
       line: 9.5,
       prob,
@@ -665,17 +843,23 @@
     } else {
       cls = signal.isStrong ? "pick-under-strong" : "pick-under-lean";
     }
+    const hotCls = signal.isHot70 ? " pick-hot70" : "";
+    const hotDot = signal.isHot70 ? `<span class="hot70-dot" title="High confidence ≥70%"></span>` : "";
     return `
-      <span class="pick-badge ${cls}">
-        <span>${dir} 9.5 · ${pct}</span>
+      <span class="pick-badge ${cls}${hotCls}">
+        <span>${dir} 9.5 · ${pct}${hotDot}</span>
         <span class="pick-odds">(&ge;${minOdds})</span>
       </span>
     `;
   }
 
   function loadFixture(fixtureId, syncPick = false) {
-    const fx = D.UPCOMING_FIXTURES.find((f) => f.id === fixtureId);
-    if (!fx) return;
+    const fx = D.UPCOMING_FIXTURES.find((f) => f.id === fixtureId) || D.UPCOMING_FIXTURES[0];
+    if (!fx) {
+      recalculate();
+      renderFixtures();
+      return;
+    }
     activeFixtureId = fx.id;
 
     const lg = D.LEAGUES[fx.league];
@@ -727,12 +911,49 @@
     renderFixtures();
   }
 
+  function syncSlicerActivePill(container, dataAttr, val) {
+    if (!container) return;
+    container.querySelectorAll(".pill-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset[dataAttr] === val);
+    });
+  }
+
+  function syncMobileQuickBar() {
+    if (!els.mobileQuickBar) return;
+    const isDefaultAll =
+      activeDateFilter === "all" &&
+      activeTimeFilter === "all" &&
+      activeSignalFilter === "all" &&
+      !hidePass;
+    els.mobileQuickBar.querySelectorAll(".pill-btn").forEach((btn) => {
+      const qf = btn.dataset.qfilter;
+      let active = false;
+      if (qf === "all") active = isDefaultAll;
+      else if (qf === "today") active = activeDateFilter === "today";
+      else if (qf === "live") active = activeTimeFilter === "live";
+      else if (qf === "incoming") active = activeTimeFilter === "incoming";
+      else if (qf === "hot70") active = activeSignalFilter === "hot70";
+      else if (qf === "picks") active = activeSignalFilter === "picks";
+      else if (qf === "hidepass") active = hidePass;
+      btn.classList.toggle("active", active);
+    });
+  }
+
   function renderFixtures() {
     if (!els.fixturesBody) return;
     const q = (els.fixtureSearch.value || "").trim().toLowerCase();
     const state = readState();
+    const nowMsAll = Date.now();
+    const hasUnfinished = D.UPCOMING_FIXTURES.some((f) => {
+      const kMs = f.kickoffISO ? new Date(f.kickoffISO).getTime() : NaN;
+      return Number.isFinite(kMs) && kMs + 120 * 60 * 1000 >= nowMsAll;
+    });
 
     let rows = D.UPCOMING_FIXTURES.filter((fx) => {
+      if (hasUnfinished && fx.kickoffISO) {
+        const kMs = new Date(fx.kickoffISO).getTime();
+        if (Number.isFinite(kMs) && nowMsAll > kMs + 120 * 60 * 1000) return false;
+      }
       if (excludedFixtureLeagues.has(fx.league)) return false;
       if (activeFixtureLeagues.size > 0 && !activeFixtureLeagues.has(fx.league)) return false;
       if (activeDateFilter !== "all") {
@@ -773,6 +994,8 @@
       rows = rows.filter((r) => r.signal.isPick);
     } else if (activeSignalFilter === "strong") {
       rows = rows.filter((r) => r.signal.isStrong);
+    } else if (activeSignalFilter === "hot70") {
+      rows = rows.filter((r) => r.signal.isHot70);
     } else if (activeSignalFilter === "over") {
       rows = rows.filter((r) => r.signal.isPick && r.signal.side === "over");
     } else if (activeSignalFilter === "under") {
@@ -850,13 +1073,26 @@
         els.activeFiltersBar.style.display = "none";
       }
     }
+    syncMobileQuickBar();
+
     if (rows.length === 0) {
       els.fixturesBody.innerHTML = `<tr><td colspan="7" style="color:var(--muted); padding:16px;">No matching fixtures found</td></tr>`;
+      if (els.fixturesCards) {
+        els.fixturesCards.innerHTML = `<div style="color:var(--muted); padding:14px; text-align:center; font-size:0.8rem;">No matching fixtures found</div>`;
+      }
       return;
     }
 
+    const nowRenderMs = Date.now();
+    const isMatchLiveNow = (fx) => {
+      if (!fx.kickoffISO) return false;
+      const kMs = new Date(fx.kickoffISO).getTime();
+      return Number.isFinite(kMs) && nowRenderMs >= kMs && nowRenderMs <= kMs + 115 * 60 * 1000;
+    };
+
     const renderMatchRow = ({ fx, lg, homeLambda, awayLambda, totalLambda, signal, homeEstimated, awayEstimated }) => {
       const isActive = fx.id === activeFixtureId ? "fixture-active" : "";
+      const isHot70Cls = signal && signal.isHot70 ? " fx-hot70" : "";
       const hMark = homeEstimated ? ` <span title="Using competition average for missing stats" style="color:var(--muted);">*</span>` : "";
       const aMark = awayEstimated ? ` <span title="Using competition average for missing stats" style="color:var(--muted);">*</span>` : "";
       const diff = (homeLambda || 0) - (awayLambda || 0);
@@ -864,9 +1100,10 @@
       const isAwayFav = diff <= -1.5;
       const hTag = isHomeFav ? `<span class="fav-tag" title="Corner favorite (+${diff.toFixed(2)} exp corners)">FAV</span>` : "";
       const aTag = isAwayFav ? `<span class="fav-tag" title="Corner favorite (+${(-diff).toFixed(2)} exp corners)">FAV</span>` : "";
+      const livePill = isMatchLiveNow(fx) ? `<span class="fx-live-pill">● LIVE</span>` : "";
       return `
-        <tr class="${isActive}">
-          <td>${escapeHtml(fx.thaiDate)} <strong>${escapeHtml(fx.thaiTime)}</strong><span class="fx-lg-mini" title="${escapeHtml(lg ? lg.name : fx.league)}">${lg && lg.flag ? lg.flag : escapeHtml((fx.league || "").toUpperCase().slice(0, 3))}</span></td>
+        <tr class="${isActive}${isHot70Cls}">
+          <td>${escapeHtml(fx.thaiDate)} <strong>${escapeHtml(fx.thaiTime)}</strong><span class="fx-lg-mini" title="${escapeHtml(lg ? lg.name : fx.league)}">${lg && lg.flag ? lg.flag : escapeHtml((fx.league || "").toUpperCase().slice(0, 3))}</span>${livePill}</td>
           <td><strong class="${isHomeFav ? "team-fav" : ""}">${escapeHtml(fx.home)}</strong>${hMark}${hTag}</td>
           <td><strong class="${isAwayFav ? "team-fav" : ""}">${escapeHtml(fx.away)}</strong>${aMark}${aTag}</td>
           <td><strong>${totalLambda.toFixed(2)}</strong></td>
@@ -877,8 +1114,49 @@
       `;
     };
 
+    const renderMatchCard = ({ fx, lg, homeLambda, awayLambda, totalLambda, signal, homeEstimated, awayEstimated }) => {
+      const isActive = fx.id === activeFixtureId ? " fixture-active" : "";
+      const isHot70Cls = signal && signal.isHot70 ? " fx-hot70" : "";
+      const hMark = homeEstimated ? ` <span style="color:var(--muted);">*</span>` : "";
+      const aMark = awayEstimated ? ` <span style="color:var(--muted);">*</span>` : "";
+      const diff = (homeLambda || 0) - (awayLambda || 0);
+      const isHomeFav = diff >= 1.5;
+      const isAwayFav = diff <= -1.5;
+      const hTag = isHomeFav ? `<span class="fav-tag">FAV</span>` : "";
+      const aTag = isAwayFav ? `<span class="fav-tag">FAV</span>` : "";
+      const lgIcon = lg && lg.flag ? lg.flag : escapeHtml((fx.league || "").toUpperCase().slice(0, 3));
+      const livePill = isMatchLiveNow(fx) ? `<span class="fx-live-pill">● LIVE</span>` : "";
+      const over95Pct = (signal.p95Over * 100).toFixed(0) + "%";
+      return `
+        <div class="fx-card${isActive}${isHot70Cls}" data-id="${escapeHtml(fx.id)}">
+          <div class="fx-card-top">
+            <span class="fx-card-time">
+              <span>${lgIcon}</span>
+              <span>${escapeHtml(fx.thaiDate)}</span>
+              <strong>${escapeHtml(fx.thaiTime)}</strong>
+              ${livePill}
+            </span>
+            <span>${renderSignalBadge(signal)}</span>
+          </div>
+          <div class="fx-card-main">
+            <div class="fx-card-teams">
+              <div class="fx-team-line ${isHomeFav ? "team-fav" : ""}">${escapeHtml(fx.home)}${hMark}${hTag}</div>
+              <div class="fx-team-line ${isAwayFav ? "team-fav" : ""}"><span class="fx-team-vs">vs</span>${escapeHtml(fx.away)}${aMark}${aTag}</div>
+            </div>
+            <div class="fx-card-metrics">
+              <span class="fx-metric-lam">&lambda; ${totalLambda.toFixed(2)}</span>
+              <span class="fx-metric-sub">O9.5 ${over95Pct}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
     if (!groupByLeague) {
       els.fixturesBody.innerHTML = rows.map(renderMatchRow).join("");
+      if (els.fixturesCards) {
+        els.fixturesCards.innerHTML = rows.map(renderMatchCard).join("");
+      }
     } else {
       const groups = new Map();
       rows.forEach((r) => {
@@ -888,6 +1166,7 @@
       });
 
       const htmlParts = [];
+      const cardParts = [];
       groups.forEach((grp, leagueId) => {
         const isCollapsed = collapsedLeagues.has(leagueId);
         const picksCount = grp.items.filter((i) => i.signal && i.signal.isPick).length;
@@ -909,11 +1188,29 @@
             </td>
           </tr>
         `);
+        cardParts.push(`
+          <div class="league-group-card" data-group-league="${escapeHtml(leagueId)}">
+            <div class="group-header-left">
+              <span class="group-chevron">${chevron}</span>
+              <span>${grp.leagueFlag ? `<span class="flag-emoji">${grp.leagueFlag}</span>` : ""}${escapeHtml(grp.leagueName)}</span>
+              <span class="group-count-pill">${grp.items.length}</span>
+            </div>
+            <div>
+              ${picksCount > 0 ? `<span class="group-picks-pill">${picksCount} pick${picksCount > 1 ? "s" : ""}</span>` : ""}
+            </div>
+          </div>
+        `);
         if (!isCollapsed) {
-          grp.items.forEach((item) => htmlParts.push(renderMatchRow(item)));
+          grp.items.forEach((item) => {
+            htmlParts.push(renderMatchRow(item));
+            cardParts.push(renderMatchCard(item));
+          });
         }
       });
       els.fixturesBody.innerHTML = htmlParts.join("");
+      if (els.fixturesCards) {
+        els.fixturesCards.innerHTML = cardParts.join("");
+      }
 
       if (els.toggleAllGroupsBtn) {
         const allCollapsed = groups.size > 0 && Array.from(groups.keys()).every((k) => collapsedLeagues.has(k));
@@ -971,24 +1268,29 @@
       els.trackerBody.innerHTML = `
         <tr><td colspan="11" style="color: var(--muted); padding: 18px;">No logs yet — click "+ Save to Log" above to record an analysis.</td></tr>
       `;
+      if (els.trackerCards) {
+        els.trackerCards.innerHTML = `<div style="color: var(--muted); padding: 14px; text-align:center; font-size:0.78rem;">No logs yet — tap "+ Save to Log" above to record an analysis.</div>`;
+      }
       return;
     }
 
+    const computePnl = (item) => {
+      if (item.result === "won") {
+        const v = item.stake * (item.odds - 1);
+        return { pnl: `+${v.toFixed(0)}`, pnlClass: "text-pos" };
+      }
+      if (item.result === "lost") {
+        return { pnl: `-${item.stake.toFixed(0)}`, pnlClass: "text-neg" };
+      }
+      if (item.result === "push") {
+        return { pnl: "0", pnlClass: "" };
+      }
+      return { pnl: "-", pnlClass: "" };
+    };
+
     els.trackerBody.innerHTML = logs
       .map((item, idx) => {
-        let pnl = "-";
-        let pnlClass = "";
-        if (item.result === "won") {
-          const v = item.stake * (item.odds - 1);
-          pnl = `+${v.toFixed(0)}`;
-          pnlClass = "text-pos";
-        } else if (item.result === "lost") {
-          pnl = `-${item.stake.toFixed(0)}`;
-          pnlClass = "text-neg";
-        } else if (item.result === "push") {
-          pnl = "0";
-        }
-
+        const { pnl, pnlClass } = computePnl(item);
         return `
           <tr>
             <td>${escapeHtml(item.date)}</td>
@@ -1013,6 +1315,40 @@
         `;
       })
       .join("");
+
+    if (els.trackerCards) {
+      els.trackerCards.innerHTML = logs
+        .map((item, idx) => {
+          const { pnl, pnlClass } = computePnl(item);
+          return `
+            <div class="trk-card">
+              <div class="trk-card-top">
+                <div>
+                  <div class="trk-match">${escapeHtml(item.match)}</div>
+                  <div class="trk-mkt">${escapeHtml(item.marketLabel)}</div>
+                </div>
+                <span class="trk-date">${escapeHtml(item.date)}</span>
+              </div>
+              <div class="trk-stats-row">
+                <div class="trk-stat-cell"><span>Prob / Odds</span><strong>${Number(item.probPct).toFixed(0)}% @ ${Number(item.odds).toFixed(2)}</strong></div>
+                <div class="trk-stat-cell"><span>EV%</span><strong class="${item.evPct >= 0 ? "text-pos" : "text-neg"}">${item.evPct >= 0 ? "+" : ""}${Number(item.evPct).toFixed(1)}%</strong></div>
+                <div class="trk-stat-cell"><span>Stake</span><strong>${Number(item.stake).toFixed(0)}</strong></div>
+                <div class="trk-stat-cell"><span>PnL</span><strong class="${pnlClass}">${pnl}</strong></div>
+              </div>
+              <div class="trk-card-actions">
+                <select class="result-select" data-idx="${idx}">
+                  <option value="pending" ${item.result === "pending" ? "selected" : ""}>Pending</option>
+                  <option value="won" ${item.result === "won" ? "selected" : ""}>Won</option>
+                  <option value="lost" ${item.result === "lost" ? "selected" : ""}>Lost</option>
+                  <option value="push" ${item.result === "push" ? "selected" : ""}>Push</option>
+                </select>
+                <button class="btn btn-danger btn-xs del-log-btn" data-idx="${idx}" type="button">Delete</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
   }
 
   function saveCurrentMatchLog() {
@@ -1020,9 +1356,12 @@
     if (!lastComputed || !evInfo) return;
 
     const { state, expected } = lastComputed;
+    const liveInfo = lastComputed.liveInfo;
     const marketNames = {
       ft: "FT",
       fh: "1H",
+      sh: "2H",
+      live: liveInfo ? `Live ${liveInfo.minute}' (${liveInfo.currentCorners}c, ${liveInfo.homeScore}-${liveInfo.awayScore})` : "Live",
       home: state.homeName,
       away: state.awayName,
     };
@@ -1034,6 +1373,10 @@
         ? expected.awayLambda
         : evInfo.market === "fh"
         ? expected.totalLambda * state.fhShare
+        : evInfo.market === "sh"
+        ? expected.totalLambda * (1 - state.fhShare)
+        : evInfo.market === "live" && liveInfo
+        ? liveInfo.projFinalTotal
         : expected.totalLambda;
 
     const bankroll = parseFloat(els.bankroll.value) || 0;
@@ -1166,15 +1509,45 @@
     els.varMultiplier,
     els.fhShare,
     els.matchNote,
+    els.liveScope,
+    els.liveMinute,
+    els.liveCorners,
+    els.liveHomeScore,
+    els.liveAwayScore,
+    els.liveFavMode,
+    els.liveTempoAdj,
   ];
   liveInputs.forEach((el) => {
+    if (!el) return;
     el.addEventListener("input", recalculate);
     if (el.tagName === "SELECT") el.addEventListener("change", recalculate);
   });
 
+  if (els.liveControlBox) {
+    els.liveControlBox.addEventListener("click", (e) => {
+      const pBtn = e.target.closest(".live-preset-btn");
+      if (!pBtn || !els.liveMinute) return;
+      const minVal = parseInt(pBtn.dataset.min, 10);
+      if (Number.isFinite(minVal)) {
+        els.liveMinute.value = minVal;
+        if (els.liveScope && minVal > 45 && els.liveScope.value === "fh") {
+          els.liveScope.value = "ft";
+        }
+        recalculate();
+      }
+    });
+  }
+
   [els.evMarket, els.evSide, els.evLine, els.oddsFormat, els.evOdds, els.bankroll].forEach((el) => {
-    el.addEventListener("input", () => { updateEV(); if (lastComputed) renderChart(lastComputed.totalPMF); });
-    if (el.tagName === "SELECT") el.addEventListener("change", updateEV);
+    const refreshEVAndChart = () => {
+      updateEV();
+      if (lastComputed) {
+        const useLive = activeTab === "live" || (els.evMarket && els.evMarket.value === "live");
+        renderChart(useLive ? lastComputed.liveTotalPMF : lastComputed.totalPMF);
+      }
+    };
+    el.addEventListener("input", refreshEVAndChart);
+    if (el.tagName === "SELECT") el.addEventListener("change", refreshEVAndChart);
   });
 
   els.leaguePreset.addEventListener("change", () => {
@@ -1389,6 +1762,12 @@
     });
   }
 
+  function scrollToAnalysisOnSelect() {
+    const isMob = window.innerWidth <= 768;
+    const target = isMob ? document.getElementById("secOutput") : document.querySelector(".main-grid");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   els.fixturesBody.addEventListener("click", (e) => {
     const groupRow = e.target.closest(".league-group-row");
     if (groupRow) {
@@ -1403,8 +1782,25 @@
     const fxId = btn ? btn.dataset.id : (tr ? tr.querySelector(".load-fx-btn")?.dataset.id : null);
     if (!fxId) return;
     loadFixture(fxId, true);
-    document.querySelector(".main-grid").scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToAnalysisOnSelect();
   });
+
+  if (els.fixturesCards) {
+    els.fixturesCards.addEventListener("click", (e) => {
+      const grpCard = e.target.closest(".league-group-card");
+      if (grpCard) {
+        const lid = grpCard.dataset.groupLeague;
+        if (collapsedLeagues.has(lid)) collapsedLeagues.delete(lid);
+        else collapsedLeagues.add(lid);
+        renderFixtures();
+        return;
+      }
+      const card = e.target.closest(".fx-card");
+      if (!card || !card.dataset.id) return;
+      loadFixture(card.dataset.id, true);
+      scrollToAnalysisOnSelect();
+    });
+  }
 
 
   [els.blendMode, els.distMode, els.varMultiplier].forEach((el) => {
@@ -1417,7 +1813,22 @@
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       activeTab = btn.dataset.tab;
-      if (lastComputed) renderMarketTable(lastComputed);
+      if (activeTab === "live" && els.evMarket && els.evMarket.value !== "live") {
+        els.evMarket.value = "live";
+        if (lastComputed && lastComputed.liveInfo) {
+          els.evLine.value = (Math.round(lastComputed.liveInfo.projFinalTotal) + 0.5).toFixed(1);
+        }
+        updateEV();
+      } else if (activeTab === "sh" && els.evMarket && els.evMarket.value !== "sh") {
+        els.evMarket.value = "sh";
+        els.evLine.value = "5.5";
+        updateEV();
+      }
+      if (lastComputed) {
+        renderMarketTable(lastComputed);
+        const useLive = activeTab === "live" || (els.evMarket && els.evMarket.value === "live");
+        renderChart(useLive ? lastComputed.liveTotalPMF : lastComputed.totalPMF);
+      }
     });
   });
 
@@ -1478,7 +1889,7 @@
       if (line) els.evLine.value = line;
       if (side) els.evSide.value = side;
       updateEV();
-      if (lastComputed) renderChart(lastComputed.totalPMF);
+      if (lastComputed) renderChart(activeTab === "live" || (els.evMarket && els.evMarket.value === "live") ? lastComputed.liveTotalPMF : lastComputed.totalPMF);
       const evCard = document.querySelector(".ev-card");
       if (evCard) evCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
@@ -1527,10 +1938,162 @@
     if (els.hidePassBtn) els.hidePassBtn.classList.toggle("btn-toggle-active", hidePass);
   }
 
-  // Initial render with updated Dec 18-22 + UEL/UECL/UCL database and Bayern vs Werder loaded
+  // --- v28 Mobile UX Listeners (Quick Bar, Steppers, Stats Collapse, Tracker Cards & Bottom Nav) ---
+  if (els.trackerCards) {
+    els.trackerCards.addEventListener("change", (e) => {
+      if (e.target.classList.contains("result-select")) {
+        const idx = Number(e.target.dataset.idx);
+        const logs = loadLogs();
+        if (logs[idx]) {
+          logs[idx].result = e.target.value;
+          saveLogs(logs);
+          renderTracker();
+        }
+      }
+    });
+    els.trackerCards.addEventListener("click", (e) => {
+      const delBtn = e.target.closest(".del-log-btn");
+      if (delBtn) {
+        const idx = Number(delBtn.dataset.idx);
+        const logs = loadLogs();
+        logs.splice(idx, 1);
+        saveLogs(logs);
+        renderTracker();
+      }
+    });
+  }
+
+  if (els.mobileQuickBar) {
+    els.mobileQuickBar.addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill-btn");
+      if (!btn) return;
+      const qf = btn.dataset.qfilter;
+      if (qf === "all") {
+        activeDateFilter = "all";
+        activeTimeFilter = "all";
+        activeSignalFilter = "all";
+        hidePass = false;
+        syncSlicerActivePill(els.dateSlicer, "date", "all");
+        syncSlicerActivePill(els.timeSlicer, "time", "all");
+        syncSlicerActivePill(els.signalSlicer, "signal", "all");
+        if (els.hidePassBtn) els.hidePassBtn.classList.remove("btn-toggle-active");
+        savePrefs();
+      } else if (qf === "today") {
+        activeDateFilter = activeDateFilter === "today" ? "all" : "today";
+        syncSlicerActivePill(els.dateSlicer, "date", activeDateFilter);
+      } else if (qf === "live") {
+        activeTimeFilter = activeTimeFilter === "live" ? "all" : "live";
+        syncSlicerActivePill(els.timeSlicer, "time", activeTimeFilter);
+      } else if (qf === "incoming") {
+        activeTimeFilter = activeTimeFilter === "incoming" ? "all" : "incoming";
+        syncSlicerActivePill(els.timeSlicer, "time", activeTimeFilter);
+      } else if (qf === "hot70") {
+        activeSignalFilter = activeSignalFilter === "hot70" ? "all" : "hot70";
+        syncSlicerActivePill(els.signalSlicer, "signal", activeSignalFilter);
+      } else if (qf === "picks") {
+        activeSignalFilter = activeSignalFilter === "picks" ? "all" : "picks";
+        syncSlicerActivePill(els.signalSlicer, "signal", activeSignalFilter);
+      } else if (qf === "hidepass") {
+        hidePass = !hidePass;
+        if (els.hidePassBtn) els.hidePassBtn.classList.toggle("btn-toggle-active", hidePass);
+        savePrefs();
+      }
+      renderFixtures();
+    });
+  }
+
+  // Global delegated - / + Stepper handler
+  document.addEventListener("click", (e) => {
+    const sBtn = e.target.closest(".step-btn");
+    if (!sBtn) return;
+    const targetId = sBtn.dataset.target;
+    const delta = parseFloat(sBtn.dataset.delta);
+    const input = targetId ? document.getElementById(targetId) : null;
+    if (!input || !Number.isFinite(delta)) return;
+
+    const cur = parseFloat(input.value) || 0;
+    let next = cur + delta;
+    const minAttr = parseFloat(input.min);
+    const maxAttr = parseFloat(input.max);
+    if (Number.isFinite(minAttr)) next = Math.max(minAttr, next);
+    if (Number.isFinite(maxAttr)) next = Math.min(maxAttr, next);
+
+    const decimals = Math.abs(delta) < 0.1 ? 2 : Math.abs(delta) < 1 ? 1 : 0;
+    input.value = next.toFixed(decimals);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+  function setStatsExpanded(expanded) {
+    if (!els.statsBodyWrap) return;
+    els.statsBodyWrap.classList.toggle("mobile-collapsed", !expanded);
+    if (els.toggleStatsMobileBtn) {
+      els.toggleStatsMobileBtn.textContent = expanded ? "Hide Stats" : "Show / Edit Stats";
+    }
+  }
+
+  if (els.statsPanelHeader) {
+    els.statsPanelHeader.addEventListener("click", (e) => {
+      if (window.innerWidth > 768) return;
+      const isCollapsed = els.statsBodyWrap && els.statsBodyWrap.classList.contains("mobile-collapsed");
+      setStatsExpanded(Boolean(isCollapsed));
+      e.stopPropagation();
+    });
+  }
+
+  if (els.ambEditStatsBtn) {
+    els.ambEditStatsBtn.addEventListener("click", () => {
+      setStatsExpanded(true);
+      const secStats = document.getElementById("secStats");
+      if (secStats) secStats.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  function activateLiveModeAndScroll() {
+    const liveTabBtn = document.querySelector('.tab-btn[data-tab="live"]');
+    if (liveTabBtn) liveTabBtn.click();
+    const target = els.liveControlBox || document.getElementById("secOutput");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  if (els.ambGoLiveBtn) {
+    els.ambGoLiveBtn.addEventListener("click", activateLiveModeAndScroll);
+  }
+
+  if (els.mobileBottomNav) {
+    els.mobileBottomNav.addEventListener("click", (e) => {
+      const btn = e.target.closest(".mnav-btn");
+      if (!btn) return;
+      els.mobileBottomNav.querySelectorAll(".mnav-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const dest = btn.dataset.nav;
+      if (dest === "fixtures") {
+        document.getElementById("secFixtures")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (dest === "output") {
+        document.getElementById("secOutput")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (dest === "live") {
+        activateLiveModeAndScroll();
+      } else if (dest === "value") {
+        document.getElementById("secValue")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (dest === "stats") {
+        setStatsExpanded(true);
+        document.getElementById("secStats")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (dest === "log") {
+        document.getElementById("secTracker")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  }
+
+  // On mobile screens, collapse the bulky 5-row filter stack & raw stats form on initial load so matches & output appear immediately
+  if (window.innerWidth <= 768) {
+    if (els.filtersWrap) els.filtersWrap.style.display = "none";
+    if (els.toggleFiltersBtn) els.toggleFiltersBtn.classList.remove("btn-toggle-active");
+    setStatsExpanded(false);
+  }
+
+  // Initial render with official fixtures & Arsenal vs Man Utd loaded
   populateTeamDropdowns();
   syncLeaguePillsUI();
   updateSortLabels();
-  loadFixture("bl_bay_svw", true);
+  loadFixture("epl_ars_mun", true);
   renderTracker();
 })();

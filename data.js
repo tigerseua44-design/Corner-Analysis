@@ -1,7 +1,7 @@
 /**
  * Corner Analytics Database & Fixtures (2026-27 Season)
- * Updated: Dec 18, 2026
- * Includes: Top 5 European Leagues (Dec 18-22 ICT), UCL MD7, Europa League MD7, Conference League MD6
+ * Updated: Dec 20, 2026
+ * Includes: Official Verified Fixtures Dec 20-28, 2026 (ICT) & UCL/UEL MD7 (Jan 2027)
  */
 (function (global) {
   "use strict";
@@ -183,6 +183,7 @@
     },
     uel: {
       id: "uel",
+      flag: "🇪🇺",
       name: "Europa League",
       lgHomeAvg: 5.67,
       lgAwayAvg: 4.05,
@@ -215,6 +216,7 @@
     },
     uecl: {
       id: "uecl",
+      flag: "🇪🇺",
       name: "Conference League",
       lgHomeAvg: 5.30,
       lgAwayAvg: 4.35,
@@ -254,6 +256,7 @@
     },
     bundesliga2: {
       id: "bundesliga2",
+      flag: "🇩🇪",
       name: "2. Bundesliga",
       lgHomeAvg: 5.77,
       lgAwayAvg: 5.24,
@@ -280,6 +283,7 @@
     },
     segunda: {
       id: "segunda",
+      flag: "🇪🇸",
       name: "Spain Segunda",
       lgHomeAvg: 5.26,
       lgAwayAvg: 4.29,
@@ -337,6 +341,7 @@
     },
     championship: {
       id: "championship",
+      flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
       name: "Championship",
       lgHomeAvg: 5.20,
       lgAwayAvg: 5.20,
@@ -424,76 +429,72 @@
 
   // All fixtures with exact ICT kickoff timestamps (UTC+7) for Date & Time slicing/sorting
   const UPCOMING_FIXTURES = [
-    // --- Friday Dec 18, 2026 (ICT) ---
-    { id: "sa_fro_laz", league: "seriea", dateGroup: "2026-12-18", thaiDate: "18/12 (Fri)", thaiTime: "23:30", kickoffISO: "2026-12-18T23:30:00+07:00", home: "Frosinone", away: "Lazio" },
-
-    // --- Saturday Dec 19, 2026 (ICT) ---
-    { id: "bl2_fcn_osn", league: "bundesliga2", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "00:30", kickoffISO: "2026-12-19T00:30:00+07:00", home: "1. FC Nürnberg", away: "VfL Osnabrück" },
-    { id: "bl2_cot_kie", league: "bundesliga2", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "00:30", kickoffISO: "2026-12-19T00:30:00+07:00", home: "FC Energie Cottbus", away: "Holstein Kiel" },
-    { id: "sa_lec_int", league: "seriea", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "01:45", kickoffISO: "2026-12-19T01:45:00+07:00", home: "Lecce", away: "Inter Milan" },
-    { id: "bl_bay_svw", league: "bundesliga", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "02:30", kickoffISO: "2026-12-19T02:30:00+07:00", home: "FC Bayern München", away: "SV Werder Bremen" },
-    { id: "bl2_wob_bie", league: "bundesliga2", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "19:00", kickoffISO: "2026-12-19T19:00:00+07:00", home: "VfL Wolfsburg", away: "Arminia Bielefeld" },
-    { id: "bl2_stp_bsc", league: "bundesliga2", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "19:00", kickoffISO: "2026-12-19T19:00:00+07:00", home: "FC St. Pauli", away: "Hertha BSC" },
-    { id: "bl2_ksc_dre", league: "bundesliga2", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "19:00", kickoffISO: "2026-12-19T19:00:00+07:00", home: "Karlsruher SC", away: "SG Dynamo Dresden" },
-    { id: "ll2_sab_lpa", league: "segunda", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "19:00", kickoffISO: "2026-12-19T19:00:00+07:00", home: "CE Sabadell", away: "UD Las Palmas" },
-    { id: "epl_bre_new", league: "epl", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "19:30", kickoffISO: "2026-12-19T19:30:00+07:00", home: "Brentford", away: "Newcastle United" },
-    { id: "ll_sev_rac", league: "laliga", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "20:00", kickoffISO: "2026-12-19T20:00:00+07:00", home: "Sevilla", away: "Racing de Santander" },
-    { id: "sa_sas_par", league: "seriea", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "20:00", kickoffISO: "2026-12-19T20:00:00+07:00", home: "Sassuolo", away: "Parma" },
-    { id: "ll2_ceu_eib", league: "segunda", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "21:15", kickoffISO: "2026-12-19T21:15:00+07:00", home: "AD Ceuta FC", away: "SD Eibar" },
-    { id: "bl_b04_sge", league: "bundesliga", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "21:30", kickoffISO: "2026-12-19T21:30:00+07:00", home: "Bayer 04 Leverkusen", away: "Eintracht Frankfurt" },
-    { id: "bl_fca_pad", league: "bundesliga", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "21:30", kickoffISO: "2026-12-19T21:30:00+07:00", home: "FC Augsburg", away: "SC Paderborn 07" },
-    { id: "bl_m05_koe", league: "bundesliga", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "21:30", kickoffISO: "2026-12-19T21:30:00+07:00", home: "1. FSV Mainz 05", away: "1. FC Köln" },
-    { id: "bl_elv_hsv", league: "bundesliga", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "21:30", kickoffISO: "2026-12-19T21:30:00+07:00", home: "SV Elversberg", away: "Hamburger SV" },
-    { id: "epl_bou_cov", league: "epl", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-19T22:00:00+07:00", home: "AFC Bournemouth", away: "Coventry City" },
-    { id: "epl_lee_ful", league: "epl", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-19T22:00:00+07:00", home: "Leeds United", away: "Fulham" },
-    { id: "epl_mci_hul", league: "epl", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-19T22:00:00+07:00", home: "Manchester City", away: "Hull City" },
-    { id: "epl_nfo_eve", league: "epl", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-19T22:00:00+07:00", home: "Nottingham Forest", away: "Everton" },
-    { id: "ll_val_esp", league: "laliga", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:15", kickoffISO: "2026-12-19T22:15:00+07:00", home: "Valencia", away: "Espanyol" },
-    { id: "sa_mil_com", league: "seriea", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "23:00", kickoffISO: "2026-12-19T23:00:00+07:00", home: "AC Milan", away: "Como" },
-    { id: "ll2_rsb_cor", league: "segunda", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "23:30", kickoffISO: "2026-12-19T23:30:00+07:00", home: "Real Sociedad B", away: "Córdoba CF" },
-    { id: "ll2_bur_gir", league: "segunda", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "23:30", kickoffISO: "2026-12-19T23:30:00+07:00", home: "Burgos CF", away: "Girona FC" },
-
-    // --- Sunday Dec 20, 2026 (ICT) ---
-    { id: "bl_rbl_bvb", league: "bundesliga", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "00:30", kickoffISO: "2026-12-20T00:30:00+07:00", home: "RB Leipzig", away: "Borussia Dortmund" },
-    { id: "epl_liv_tot", league: "epl", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "00:30", kickoffISO: "2026-12-20T00:30:00+07:00", home: "Liverpool", away: "Tottenham Hotspur" },
-    { id: "ll_osa_vil", league: "laliga", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "00:30", kickoffISO: "2026-12-20T00:30:00+07:00", home: "Osasuna", away: "Villarreal" },
-    { id: "sa_rom_juv", league: "seriea", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "01:45", kickoffISO: "2026-12-20T01:45:00+07:00", home: "AS Roma", away: "Juventus" },
-    { id: "ll2_alm_vll", league: "segunda", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "02:00", kickoffISO: "2026-12-20T02:00:00+07:00", home: "UD Almería", away: "Real Valladolid" },
     { id: "bl2_boc_mag", league: "bundesliga2", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "02:30", kickoffISO: "2026-12-20T02:30:00+07:00", home: "VfL Bochum", away: "1. FC Magdeburg" },
+    { id: "sa_rom_juv", league: "seriea", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "02:45", kickoffISO: "2026-12-20T02:45:00+07:00", home: "AS Roma", away: "Juventus" },
     { id: "ll_fcb_rso", league: "laliga", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "03:00", kickoffISO: "2026-12-20T03:00:00+07:00", home: "Barcelona", away: "Real Sociedad" },
-    { id: "sa_fio_bol", league: "seriea", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "17:30", kickoffISO: "2026-12-20T17:30:00+07:00", home: "Fiorentina", away: "Bologna" },
-    { id: "ll2_alb_mal", league: "segunda", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "19:00", kickoffISO: "2026-12-20T19:00:00+07:00", home: "Albacete Balompié", away: "RCD Mallorca" },
+    { id: "ll2_alm_vll", league: "segunda", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "03:00", kickoffISO: "2026-12-20T03:00:00+07:00", home: "UD Almería", away: "Real Valladolid" },
+    { id: "ere_utr_hee", league: "eredivisie", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "03:00", kickoffISO: "2026-12-20T03:00:00+07:00", home: "FC Utrecht", away: "SC Heerenveen" },
+    { id: "ale_ade_new", league: "aleague", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "15:00", kickoffISO: "2026-12-20T15:00:00+07:00", home: "Adelaide United", away: "Newcastle Jets" },
+    { id: "ere_nec_ado", league: "eredivisie", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "18:15", kickoffISO: "2026-12-20T18:15:00+07:00", home: "N.E.C. Nijmegen", away: "ADO Den Haag" },
+    { id: "sa_fio_bol", league: "seriea", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "18:30", kickoffISO: "2026-12-20T18:30:00+07:00", home: "Fiorentina", away: "Bologna" },
     { id: "bl2_hei_ebs", league: "bundesliga2", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "19:30", kickoffISO: "2026-12-20T19:30:00+07:00", home: "1. FC Heidenheim", away: "Eintracht Braunschweig" },
     { id: "bl2_h96_fck", league: "bundesliga2", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "19:30", kickoffISO: "2026-12-20T19:30:00+07:00", home: "Hannover 96", away: "1. FC Kaiserslautern" },
     { id: "bl2_d98_sgf", league: "bundesliga2", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "19:30", kickoffISO: "2026-12-20T19:30:00+07:00", home: "SV Darmstadt 98", away: "SpVgg Greuther Fürth" },
     { id: "ll_ray_mal", league: "laliga", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "20:00", kickoffISO: "2026-12-20T20:00:00+07:00", home: "Rayo Vallecano", away: "Málaga" },
-    { id: "sa_ven_mon", league: "seriea", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "20:00", kickoffISO: "2026-12-20T20:00:00+07:00", home: "Venezia", away: "Monza" },
-    { id: "sa_tor_cag", league: "seriea", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "20:00", kickoffISO: "2026-12-20T20:00:00+07:00", home: "Torino", away: "Cagliari" },
+    { id: "ll2_alb_mal", league: "segunda", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "20:00", kickoffISO: "2026-12-20T20:00:00+07:00", home: "Albacete Balompié", away: "RCD Mallorca" },
+    { id: "ere_cam_gro", league: "eredivisie", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "20:30", kickoffISO: "2026-12-20T20:30:00+07:00", home: "SC Cambuur", away: "FC Groningen" },
+    { id: "ere_fey_twe", league: "eredivisie", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "20:30", kickoffISO: "2026-12-20T20:30:00+07:00", home: "Feyenoord", away: "FC Twente" },
     { id: "epl_bha_ips", league: "epl", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "21:00", kickoffISO: "2026-12-20T21:00:00+07:00", home: "Brighton & Hove Albion", away: "Ipswich Town" },
     { id: "epl_sun_cry", league: "epl", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "21:00", kickoffISO: "2026-12-20T21:00:00+07:00", home: "Sunderland", away: "Crystal Palace" },
-    { id: "ll2_ten_ovi", league: "segunda", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "21:15", kickoffISO: "2026-12-20T21:15:00+07:00", home: "CD Tenerife", away: "Real Oviedo" },
+    { id: "epl_nfo_eve", league: "epl", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "21:00", kickoffISO: "2026-12-20T21:00:00+07:00", home: "Nottingham Forest", away: "Everton" },
+    { id: "sa_ven_mon", league: "seriea", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "21:00", kickoffISO: "2026-12-20T21:00:00+07:00", home: "Venezia", away: "Monza" },
+    { id: "sa_tor_cag", league: "seriea", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "21:00", kickoffISO: "2026-12-20T21:00:00+07:00", home: "Torino", away: "Cagliari" },
     { id: "bl_scf_vfb", league: "bundesliga", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "21:30", kickoffISO: "2026-12-20T21:30:00+07:00", home: "SC Freiburg", away: "VfB Stuttgart" },
     { id: "ll_cel_atm", league: "laliga", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "22:15", kickoffISO: "2026-12-20T22:15:00+07:00", home: "Celta Vigo", away: "Atlético Madrid" },
-    { id: "sa_gen_udi", league: "seriea", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "23:00", kickoffISO: "2026-12-20T23:00:00+07:00", home: "Genoa", away: "Udinese" },
+    { id: "ll2_ten_ovi", league: "segunda", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "22:15", kickoffISO: "2026-12-20T22:15:00+07:00", home: "CD Tenerife", away: "Real Oviedo" },
+    { id: "ere_gae_aja", league: "eredivisie", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "22:45", kickoffISO: "2026-12-20T22:45:00+07:00", home: "Go Ahead Eagles", away: "AFC Ajax" },
     { id: "epl_ars_mun", league: "epl", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "23:30", kickoffISO: "2026-12-20T23:30:00+07:00", home: "Arsenal", away: "Manchester United" },
     { id: "bl_fcu_tsg", league: "bundesliga", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "23:30", kickoffISO: "2026-12-20T23:30:00+07:00", home: "1. FC Union Berlin", away: "TSG Hoffenheim" },
-    { id: "ll2_and_cad", league: "segunda", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "23:30", kickoffISO: "2026-12-20T23:30:00+07:00", home: "FC Andorra", away: "Cádiz CF" },
-    { id: "ll2_spo_leg", league: "segunda", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "23:30", kickoffISO: "2026-12-20T23:30:00+07:00", home: "Sporting Gijón", away: "CD Leganés" },
-
-    // --- Monday Dec 21, 2026 (ICT) ---
+    { id: "sa_gen_udi", league: "seriea", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "00:00", kickoffISO: "2026-12-21T00:00:00+07:00", home: "Genoa", away: "Udinese" },
     { id: "ll_ala_elc", league: "laliga", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "00:30", kickoffISO: "2026-12-21T00:30:00+07:00", home: "Deportivo Alavés", away: "Elche" },
     { id: "ll_get_lev", league: "laliga", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "00:30", kickoffISO: "2026-12-21T00:30:00+07:00", home: "Getafe", away: "Levante" },
+    { id: "ll2_spo_leg", league: "segunda", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "00:30", kickoffISO: "2026-12-21T00:30:00+07:00", home: "Sporting Gijón", away: "CD Leganés" },
+    { id: "ll2_and_cad", league: "segunda", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "00:30", kickoffISO: "2026-12-21T00:30:00+07:00", home: "FC Andorra", away: "Cádiz CF" },
     { id: "bl_s04_bmg", league: "bundesliga", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "01:30", kickoffISO: "2026-12-21T01:30:00+07:00", home: "FC Schalke 04", away: "Borussia Mönchengladbach" },
-    { id: "sa_ata_nap", league: "seriea", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "01:45", kickoffISO: "2026-12-21T01:45:00+07:00", home: "Atalanta", away: "Napoli" },
-    { id: "ll2_cas_gra", league: "segunda", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "02:00", kickoffISO: "2026-12-21T02:00:00+07:00", home: "CD Castellón", away: "Granada CF" },
-    { id: "ll_ath_bet", league: "laliga", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "03:00", kickoffISO: "2026-12-21T03:00:00+07:00", home: "Athletic Bilbao", away: "Real Betis" },
+    { id: "ere_psv_pec", league: "eredivisie", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "02:00", kickoffISO: "2026-12-21T02:00:00+07:00", home: "PSV Eindhoven", away: "PEC Zwolle" },
+    { id: "sa_ata_nap", league: "seriea", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "02:45", kickoffISO: "2026-12-21T02:45:00+07:00", home: "Atalanta", away: "Napoli" },
     { id: "ll_dep_rma", league: "laliga", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "03:00", kickoffISO: "2026-12-21T03:00:00+07:00", home: "Deportivo La Coruña", away: "Real Madrid" },
-
-    // --- Tuesday Dec 22, 2026 (ICT) ---
-    { id: "ll2_celf_eld", league: "segunda", dateGroup: "2026-12-22", thaiDate: "22/12 (Tue)", thaiTime: "01:30", kickoffISO: "2026-12-22T01:30:00+07:00", home: "Celta Fortuna", away: "CD Eldense" },
+    { id: "ll2_cas_gra", league: "segunda", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "03:00", kickoffISO: "2026-12-21T03:00:00+07:00", home: "CD Castellón", away: "Granada CF" },
+    { id: "ale_mac_ccm", league: "aleague", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "15:00", kickoffISO: "2026-12-21T15:00:00+07:00", home: "Macarthur FC", away: "Central Coast Mariners" },
+    { id: "ll2_celf_eld", league: "segunda", dateGroup: "2026-12-22", thaiDate: "22/12 (Tue)", thaiTime: "02:30", kickoffISO: "2026-12-22T02:30:00+07:00", home: "Celta Fortuna", away: "CD Eldense" },
     { id: "epl_che_avl", league: "epl", dateGroup: "2026-12-22", thaiDate: "22/12 (Tue)", thaiTime: "03:00", kickoffISO: "2026-12-22T03:00:00+07:00", home: "Chelsea", away: "Aston Villa" },
-
-    // --- UEFA Champions League MD7 (Jan 20-21, 2027 ICT) ---
+    { id: "ll_ath_bet", league: "laliga", dateGroup: "2026-12-22", thaiDate: "22/12 (Tue)", thaiTime: "03:00", kickoffISO: "2026-12-22T03:00:00+07:00", home: "Athletic Bilbao", away: "Real Betis" },
+    { id: "ale_wsw_new_26", league: "aleague", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "15:40", kickoffISO: "2026-12-26T15:40:00+07:00", home: "Western Sydney Wanderers", away: "Newcastle Jets" },
+    { id: "epl_avl_lee_26", league: "epl", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "19:30", kickoffISO: "2026-12-26T19:30:00+07:00", home: "Aston Villa", away: "Leeds United" },
+    { id: "cha_shu_mid_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "19:30", kickoffISO: "2026-12-26T19:30:00+07:00", home: "Sheffield United", away: "Middlesbrough" },
+    { id: "cha_bol_bur_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "19:30", kickoffISO: "2026-12-26T19:30:00+07:00", home: "Bolton Wanderers", away: "Burnley" },
+    { id: "epl_ips_bre_26", league: "epl", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Ipswich Town", away: "Brentford" },
+    { id: "epl_eve_sun_26", league: "epl", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Everton", away: "Sunderland" },
+    { id: "epl_tot_bou_26", league: "epl", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Tottenham Hotspur", away: "AFC Bournemouth" },
+    { id: "epl_ful_bha_26", league: "epl", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Fulham", away: "Brighton & Hove Albion" },
+    { id: "cha_lin_wba_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Lincoln City", away: "West Bromwich Albion" },
+    { id: "cha_sto_wre_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Stoke City", away: "Wrexham" },
+    { id: "cha_qpr_bri_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Queens Park Rangers", away: "Bristol City" },
+    { id: "cha_por_wat_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Portsmouth", away: "Watford" },
+    { id: "cha_wol_swa_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Wolverhampton Wanderers", away: "Swansea City" },
+    { id: "cha_whu_nor_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "West Ham United", away: "Norwich City" },
+    { id: "cha_car_mil_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Cardiff City", away: "Millwall" },
+    { id: "cha_cha_sou_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Charlton Athletic", away: "Southampton" },
+    { id: "cha_pne_der_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Preston North End", away: "Derby County" },
+    { id: "cha_bla_bir_26", league: "championship", dateGroup: "2026-12-26", thaiDate: "26/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-26T22:00:00+07:00", home: "Blackburn Rovers", away: "Birmingham City" },
+    { id: "epl_hul_liv_27", league: "epl", dateGroup: "2026-12-27", thaiDate: "27/12 (Sun)", thaiTime: "00:30", kickoffISO: "2026-12-27T00:30:00+07:00", home: "Hull City", away: "Liverpool" },
+    { id: "epl_new_mci_27", league: "epl", dateGroup: "2026-12-27", thaiDate: "27/12 (Sun)", thaiTime: "03:00", kickoffISO: "2026-12-27T03:00:00+07:00", home: "Newcastle United", away: "Manchester City" },
+    { id: "ale_mcy_auc_27", league: "aleague", dateGroup: "2026-12-27", thaiDate: "27/12 (Sun)", thaiTime: "14:00", kickoffISO: "2026-12-27T14:00:00+07:00", home: "Melbourne City", away: "Auckland FC" },
+    { id: "ale_ade_ccm_27", league: "aleague", dateGroup: "2026-12-27", thaiDate: "27/12 (Sun)", thaiTime: "16:00", kickoffISO: "2026-12-27T16:00:00+07:00", home: "Adelaide United", away: "Central Coast Mariners" },
+    { id: "epl_cov_che_27", league: "epl", dateGroup: "2026-12-27", thaiDate: "27/12 (Sun)", thaiTime: "21:00", kickoffISO: "2026-12-27T21:00:00+07:00", home: "Coventry City", away: "Chelsea" },
+    { id: "epl_mun_nfo_27", league: "epl", dateGroup: "2026-12-27", thaiDate: "27/12 (Sun)", thaiTime: "23:30", kickoffISO: "2026-12-27T23:30:00+07:00", home: "Manchester United", away: "Nottingham Forest" },
+    { id: "epl_cry_ars_28", league: "epl", dateGroup: "2026-12-28", thaiDate: "28/12 (Mon)", thaiTime: "02:00", kickoffISO: "2026-12-28T02:00:00+07:00", home: "Crystal Palace", away: "Arsenal" },
+    { id: "ale_syd_mac_28", league: "aleague", dateGroup: "2026-12-28", thaiDate: "28/12 (Mon)", thaiTime: "15:00", kickoffISO: "2026-12-28T15:00:00+07:00", home: "Sydney FC", away: "Macarthur FC" },
     { id: "ucl_bod_atm", league: "ucl", dateGroup: "2027-01", thaiDate: "20/01 (UCL)", thaiTime: "00:45", kickoffISO: "2027-01-20T00:45:00+07:00", home: "FK Bodø/Glimt", away: "Atlético Madrid" },
     { id: "ucl_gal_fey", league: "ucl", dateGroup: "2027-01", thaiDate: "20/01 (UCL)", thaiTime: "03:00", kickoffISO: "2027-01-20T03:00:00+07:00", home: "Galatasaray", away: "Feyenoord" },
     { id: "ucl_sab_nap", league: "ucl", dateGroup: "2027-01", thaiDate: "21/01 (UCL)", thaiTime: "00:45", kickoffISO: "2027-01-21T00:45:00+07:00", home: "Sabah FC", away: "Napoli" },
@@ -512,8 +513,6 @@
     { id: "ucl_com_psg", league: "ucl", dateGroup: "2027-01", thaiDate: "21/01 (UCL)", thaiTime: "03:00", kickoffISO: "2027-01-21T03:00:00+07:00", home: "Como", away: "Paris Saint-Germain" },
     { id: "ucl_len_mci", league: "ucl", dateGroup: "2027-01", thaiDate: "21/01 (UCL)", thaiTime: "03:00", kickoffISO: "2027-01-21T03:00:00+07:00", home: "RC Lens", away: "Manchester City" },
     { id: "ucl_vik_psv", league: "ucl", dateGroup: "2027-01", thaiDate: "21/01 (UCL)", thaiTime: "03:00", kickoffISO: "2027-01-21T03:00:00+07:00", home: "Viking FK", away: "PSV Eindhoven" },
-
-    // --- UEFA Europa League MD7 (Jan 22, 2027 ICT — early 00:45 / late 03:00) ---
     { id: "uel_az_din", league: "uel", dateGroup: "2027-01", thaiDate: "22/01 (UEL)", thaiTime: "00:45", kickoffISO: "2027-01-22T00:45:00+07:00", home: "AZ Alkmaar", away: "GNK Dinamo" },
     { id: "uel_bes_usg", league: "uel", dateGroup: "2027-01", thaiDate: "22/01 (UEL)", thaiTime: "00:45", kickoffISO: "2027-01-22T00:45:00+07:00", home: "Beşiktaş JK", away: "R. Union Saint-Gilloise" },
     { id: "uel_ara_cel", league: "uel", dateGroup: "2027-01", thaiDate: "22/01 (UEL)", thaiTime: "00:45", kickoffISO: "2027-01-22T00:45:00+07:00", home: "FC Ararat-Armenia", away: "NK Celje" },
@@ -532,68 +531,6 @@
     { id: "uel_rso_plz", league: "uel", dateGroup: "2027-01", thaiDate: "22/01 (UEL)", thaiTime: "03:00", kickoffISO: "2027-01-22T03:00:00+07:00", home: "Real Sociedad", away: "FC Viktoria Plzeň" },
     { id: "uel_stu_ofi", league: "uel", dateGroup: "2027-01", thaiDate: "22/01 (UEL)", thaiTime: "03:00", kickoffISO: "2027-01-22T03:00:00+07:00", home: "SK Sturm Graz", away: "OFI Crete FC" },
     { id: "uel_ren_omo", league: "uel", dateGroup: "2027-01", thaiDate: "22/01 (UEL)", thaiTime: "03:00", kickoffISO: "2027-01-22T03:00:00+07:00", home: "Stade Rennais FC", away: "Omonia FC" },
-
-    // --- UEFA Conference League MD6 Pairings (Dec 18, 2026 03:00 ICT — Knockout draw Jan 15, 2027) ---
-    { id: "uecl_ata_mja", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "Atalanta", away: "Mjällby AIF" },
-    { id: "uecl_bra_egn", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "SC Braga", away: "KF Egnatia" },
-    { id: "uecl_aja_get", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "AFC Ajax", away: "Getafe" },
-    { id: "uecl_mon_lin", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "AS Monaco", away: "Lincoln Red Imps FC" },
-    { id: "uecl_mid_haj", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "FC Midtjylland", away: "HNK Hajduk Split" },
-    { id: "uecl_crv_tra", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "FK Crvena Zvezda", away: "Trabzonspor A.Ş." },
-    { id: "uecl_gen_brn", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "KAA Gent", away: "SK Brann" },
-    { id: "uecl_pan_bha", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "Panathinaikos FC", away: "Brighton & Hove Albion" },
-    { id: "uecl_paf_hea", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "Pafos FC", away: "Heart of Midlothian FC" },
-    { id: "uecl_lug_sin", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "FC Lugano", away: "K. Sint-Truidense VV" },
-    { id: "uecl_twe_kai", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "FC Twente", away: "FC Kairat Almaty" },
-    { id: "uecl_bor_rig", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "FK Borac", away: "Riga FC" },
-    { id: "uecl_cra_cop", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "Universitatea Craiova", away: "F.C. Copenhagen" },
-    { id: "uecl_jab_ibe", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "FK Jablonec", away: "FC Iberia 1999 Tbilisi" },
-    { id: "uecl_nor_kup", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "FC Nordsjælland", away: "KuPS Kuopio" },
-    { id: "uecl_int_agf", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "Inter Club d'Escaldes", away: "AGF Aarhus" },
-    { id: "uecl_csk_thu", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "PFC CSKA Sofia", away: "FC Thun" },
-    { id: "uecl_kau_scf", league: "uecl", dateGroup: "2026-12-18", thaiDate: "18/12 (MD6)", thaiTime: "03:00", kickoffISO: "2026-12-18T03:00:00+07:00", home: "FK Kauno Žalgiris", away: "SC Freiburg" },
-
-    // --- Eredivisie (Dec 19-21, 2026 ICT) ---
-    { id: "ere_exc_az", league: "eredivisie", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:30", kickoffISO: "2026-12-19T22:30:00+07:00", home: "Excelsior", away: "AZ Alkmaar" },
-    { id: "ere_for_spa", league: "eredivisie", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "00:45", kickoffISO: "2026-12-20T00:45:00+07:00", home: "Fortuna Sittard", away: "Sparta Rotterdam" },
-    { id: "ere_utr_hee", league: "eredivisie", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "03:00", kickoffISO: "2026-12-20T03:00:00+07:00", home: "FC Utrecht", away: "SC Heerenveen" },
-    { id: "ere_nec_ado", league: "eredivisie", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "18:15", kickoffISO: "2026-12-20T18:15:00+07:00", home: "N.E.C. Nijmegen", away: "ADO Den Haag" },
-    { id: "ere_cam_gro", league: "eredivisie", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "20:30", kickoffISO: "2026-12-20T20:30:00+07:00", home: "SC Cambuur", away: "FC Groningen" },
-    { id: "ere_fey_twe", league: "eredivisie", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "20:30", kickoffISO: "2026-12-20T20:30:00+07:00", home: "Feyenoord", away: "FC Twente" },
-    { id: "ere_gae_aja", league: "eredivisie", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "22:45", kickoffISO: "2026-12-20T22:45:00+07:00", home: "Go Ahead Eagles", away: "AFC Ajax" },
-    { id: "ere_psv_pec", league: "eredivisie", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "02:00", kickoffISO: "2026-12-21T02:00:00+07:00", home: "PSV Eindhoven", away: "PEC Zwolle" },
-
-    // --- EFL Championship (Dec 19, 2026 ICT) ---
-    { id: "cha_swa_pne", league: "championship", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "19:30", kickoffISO: "2026-12-19T19:30:00+07:00", home: "Swansea City", away: "Preston North End" },
-    { id: "cha_bir_whu", league: "championship", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "19:30", kickoffISO: "2026-12-19T19:30:00+07:00", home: "Birmingham City", away: "West Ham United" },
-    { id: "cha_bri_car", league: "championship", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "19:30", kickoffISO: "2026-12-19T19:30:00+07:00", home: "Bristol City", away: "Cardiff City" },
-    { id: "cha_wat_bol", league: "championship", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "19:30", kickoffISO: "2026-12-19T19:30:00+07:00", home: "Watford", away: "Bolton Wanderers" },
-    { id: "cha_mil_cha", league: "championship", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "19:30", kickoffISO: "2026-12-19T19:30:00+07:00", home: "Millwall", away: "Charlton Athletic" },
-    { id: "cha_mid_por", league: "championship", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-19T22:00:00+07:00", home: "Middlesbrough", away: "Portsmouth" },
-    { id: "cha_nor_wol", league: "championship", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-19T22:00:00+07:00", home: "Norwich City", away: "Wolverhampton Wanderers" },
-    { id: "cha_sou_bla", league: "championship", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-19T22:00:00+07:00", home: "Southampton", away: "Blackburn Rovers" },
-    { id: "cha_wre_qpr", league: "championship", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-19T22:00:00+07:00", home: "Wrexham", away: "Queens Park Rangers" },
-    { id: "cha_bur_sto", league: "championship", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-19T22:00:00+07:00", home: "Burnley", away: "Stoke City" },
-    { id: "cha_der_lin", league: "championship", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "22:00", kickoffISO: "2026-12-19T22:00:00+07:00", home: "Derby County", away: "Lincoln City" },
-
-    // --- A-League Men (Dec 19-21, 2026 ICT) ---
-    { id: "ale_wel_auc", league: "aleague", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "11:00", kickoffISO: "2026-12-19T11:00:00+07:00", home: "Wellington Phoenix", away: "Auckland FC" },
-    { id: "ale_bri_wsw", league: "aleague", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "13:00", kickoffISO: "2026-12-19T13:00:00+07:00", home: "Brisbane Roar", away: "Western Sydney Wanderers" },
-    { id: "ale_mcy_mvc", league: "aleague", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "15:40", kickoffISO: "2026-12-19T15:40:00+07:00", home: "Melbourne City", away: "Melbourne Victory" },
-    { id: "ale_ade_new", league: "aleague", dateGroup: "2026-12-20", thaiDate: "20/12 (Sun)", thaiTime: "15:00", kickoffISO: "2026-12-20T15:00:00+07:00", home: "Adelaide United", away: "Newcastle Jets" },
-    { id: "ale_mac_ccm", league: "aleague", dateGroup: "2026-12-21", thaiDate: "21/12 (Mon)", thaiTime: "15:00", kickoffISO: "2026-12-21T15:00:00+07:00", home: "Macarthur FC", away: "Central Coast Mariners" },
-
-    // --- J1 League (Sat Dec 19, 2026 ICT) ---
-    { id: "j1_jef_cer", league: "j1", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "11:00", kickoffISO: "2026-12-19T11:00:00+07:00", home: "JEF United Chiba", away: "Cerezo Osaka" },
-    { id: "j1_kyo_fag", league: "j1", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "11:00", kickoffISO: "2026-12-19T11:00:00+07:00", home: "Kyoto Sanga", away: "Fagiano Okayama" },
-    { id: "j1_mit_fct", league: "j1", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "12:00", kickoffISO: "2026-12-19T12:00:00+07:00", home: "Mito HollyHock", away: "FC Tokyo" },
-    { id: "j1_nag_san", league: "j1", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "12:00", kickoffISO: "2026-12-19T12:00:00+07:00", home: "Nagoya Grampus", away: "Sanfrecce Hiroshima" },
-    { id: "j1_vvn_ura", league: "j1", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "12:30", kickoffISO: "2026-12-19T12:30:00+07:00", home: "V-Varen Nagasaki", away: "Urawa Red Diamonds" },
-    { id: "j1_avi_shi", league: "j1", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "12:30", kickoffISO: "2026-12-19T12:30:00+07:00", home: "Avispa Fukuoka", away: "Shimizu S-Pulse" },
-    { id: "j1_kas_tok", league: "j1", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "13:00", kickoffISO: "2026-12-19T13:00:00+07:00", home: "Kashima Antlers", away: "Tokyo Verdy" },
-    { id: "j1_vis_yfm", league: "j1", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "13:00", kickoffISO: "2026-12-19T13:00:00+07:00", home: "Vissel Kobe", away: "Yokohama F. Marinos" },
-    { id: "j1_kaw_ksh", league: "j1", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "14:00", kickoffISO: "2026-12-19T14:00:00+07:00", home: "Kawasaki Frontale", away: "Kashiwa Reysol" },
-    { id: "j1_gam_mac", league: "j1", dateGroup: "2026-12-19", thaiDate: "19/12 (Sat)", thaiTime: "14:00", kickoffISO: "2026-12-19T14:00:00+07:00", home: "Gamba Osaka", away: "Machida Zelvia" },
   ];
 
   global.CornerData = {

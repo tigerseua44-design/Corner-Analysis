@@ -1387,3 +1387,199 @@ body {
     text-align: center;
   }
 }
+
+/* ==========================================================================
+   v24 Minimal 70%+ High-Confidence Picks
+   ========================================================================== */
+.pill-btn.pill-hot {
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+}
+
+.pill-btn.pill-hot.active {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde047;
+}
+
+.fixtures-table tbody tr.fx-hot70 td:first-child {
+  box-shadow: inset 3px 0 0 #fbbf24;
+}
+
+.pick-badge.pick-hot70 {
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.45);
+}
+
+.hot70-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fbbf24;
+  margin-left: 5px;
+  vertical-align: middle;
+}
+
+/* Subtle provisional schedule indicator */
+.tbc-tag {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  border: 1px solid var(--border-strong);
+  vertical-align: middle;
+  line-height: 1.4;
+  cursor: help;
+}
+
+/* ==========================================================================
+   v27 Second Half (2H) & Live (In-Play) Module
+   ========================================================================== */
+.tab-btn-live {
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
+}
+
+.tab-btn-live.active {
+  background: #10b981;
+  border-color: #10b981;
+  color: #052e16;
+}
+
+.live-box {
+  background: var(--panel-2);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.live-box-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.live-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.live-pulse {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+}
+
+.live-state-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+}
+
+.live-state-pos {
+  background: var(--pos-bg);
+  border-color: var(--pos-border);
+  color: #34d399;
+}
+
+.live-state-neg {
+  background: var(--neg-bg);
+  border-color: var(--neg-border);
+  color: #fb7185;
+}
+
+.live-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.live-score-pair {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.live-score-pair input {
+  text-align: center;
+}
+
+.live-score-pair span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.live-kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  align-items: center;
+}
+
+.live-kpi-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.live-kpi-item > span {
+  font-size: 0.69rem;
+  color: var(--muted);
+}
+
+.live-kpi-item > strong {
+  font-size: 1.02rem;
+  font-variant-numeric: tabular-nums;
+  color: #34d399;
+}
+
+.live-presets {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.live-presets .pill-btn {
+  padding: 2px 8px;
+  font-size: 0.7rem;
+}
+
+@media (max-width: 700px) {
+  .live-inputs-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .live-kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+  .live-kpi-item:last-child {
+    grid-column: 1 / -1;
+  }
+}

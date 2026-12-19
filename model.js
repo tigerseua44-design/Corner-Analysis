@@ -259,8 +259,171 @@
     };
   }
 
+
+  /**
+   * Shift a PMF right by `offset` already-occurred corners:
+   * P(Total = k) = P(Remaining = k - offset) for k >= offset, else 0.
+   */
+  function shiftPMF(remPMF, offset) {
+    const c = Math.max(0, Math.round(Number(offset) || 0));
+    if (c === 0) return remPMF.slice();
+    const maxLen = Math.max(remPMF.length, c + remPMF.length);
+    const out = new Array(maxLen).fill(0);
+    for (let r = 0; r < remPMF.length; r++) {
+      out[c + r] = remPMF[r];
+    }
+    return out;
+  }
+
+  /**
+   * Estimate remaining corner expectations for Live (In-Play) analysis (FT or 1H).
+   * Accounts for 1H/2H corner share, current score vs corner favorite (FAV), and optional red card / manual override.
+   */
+  function estimateInPlayCorners(params) {
+    const homePre = Math.max(0.05, Number(params.homeLambda) || 5.0);
+    const awayPre = Math.max(0.05, Number(params.awayLambda) || 4.5);
+    const fhShare = Math.min(0.65, Math.max(0.3, Number(params.fhShare) || 0.46));
+    const shShare = 1 - fhShare;
+    const scope = params.scope === "fh" ? "fh" : "ft"; // "ft" (90m) or "fh" (45m)
+    const minRaw = Number(params.minute);
+    const minute = Number.isFinite(minRaw) ? Math.min(90, Math.max(0, minRaw)) : 55;
+    const curCorners = Math.max(0, Math.round(Number(params.currentCorners) || 0));
+    const hGoals = Math.max(0, Math.round(Number(params.homeScore) || 0));
+    const aGoals = Math.max(0, Math.round(Number(params.awayScore) || 0));
+    const favOverride = params.favMode || "auto"; // "auto" | "home" | "even" | "away"
+    const tempoAdj = Number(params.tempoAdj) || 0; // manual % tweak (-25 to +35)
+
+    // Determine remaining pre-match share
+    let remShareHome = 0;
+    let remShareAway = 0;
+    if (scope === "fh") {
+      const rem1H = Math.max(0, (45 - Math.min(45, minute)) / 45);
+      remShareHome = fhShare * rem1H;
+      remShareAway = fhShare * rem1H;
+    } else {
+      if (minute <= 45) {
+        const rem1H = (45 - minute) / 45;
+        remShareHome = fhShare * rem1H + shShare;
+        remShareAway = fhShare * rem1H + shShare;
+      } else {
+        const rem2H = Math.max(0, (90 - minute) / 45);
+        remShareHome = shShare * rem2H;
+        remShareAway = shShare * rem2H;
+      }
+    }
+
+    // Determine Favorite status
+    let favSide = "even";
+    if (favOverride === "home" || favOverride === "away" || favOverride === "even") {
+      favSide = favOverride;
+    } else {
+      const diff = homePre - awayPre;
+      if (diff >= 1.25) favSide = "home";
+      else if (diff <= -1.25) favSide = "away";
+    }
+
+    // Compute Game State multipliers for Home & Away based on Score + Minute + Fav
+    const goalDiff = hGoals - aGoals; // >0 Home leads, <0 Away leads
+    let hFactor = 1.0;
+    let aFactor = 1.0;
+    let stateLabel = "Level Game · Normal Pace (1.00×)";
+    let stateTone = "neutral"; // "pos" | "neg" | "neutral"
+
+    if (goalDiff === 0) {
+      if (minute >= 68 && scope === "ft") {
+        hFactor = favSide === "home" ? 1.12 : 1.06;
+        aFactor = favSide === "away" ? 1.12 : 1.06;
+        stateLabel = "Late Draw Push · Urgency (+8%)";
+        stateTone = "pos";
+      } else {
+        stateLabel = "Scores Level · Standard Pace (1.00×)";
+        stateTone = "neutral";
+      }
+    } else if (Math.abs(goalDiff) === 1) {
+      const homeTrailing = goalDiff < 0;
+      if (homeTrailing) {
+        if (favSide === "home") {
+          hFactor = 1.26;
+          aFactor = 0.88;
+          stateLabel = "Home FAV Trailing by 1 · Heavy Pressure (+22%)";
+          stateTone = "pos";
+        } else if (favSide === "away") {
+          hFactor = 1.10;
+          aFactor = 0.94;
+          stateLabel = "Underdog Home Trailing by 1 · Moderate Push (+4%)";
+          stateTone = "neutral";
+        } else {
+          hFactor = 1.15;
+          aFactor = 0.92;
+          stateLabel = "Home Trailing by 1 · Chasing Equalizer (+6%)";
+          stateTone = "pos";
+        }
+      } else {
+        // Away trailing by 1
+        if (favSide === "away") {
+          aFactor = 1.25;
+          hFactor = 0.88;
+          stateLabel = "Away FAV Trailing by 1 · Heavy Pressure (+21%)";
+          stateTone = "pos";
+        } else if (favSide === "home") {
+          aFactor = 1.10;
+          hFactor = 0.93;
+          stateLabel = "Underdog Away Trailing by 1 · Counter/Push (+3%)";
+          stateTone = "neutral";
+        } else {
+          aFactor = 1.14;
+          hFactor = 0.92;
+          stateLabel = "Away Trailing by 1 · Chasing Equalizer (+5%)";
+          stateTone = "pos";
+        }
+      }
+    } else {
+      // Margin >= 2 goals
+      const homeBigLead = goalDiff >= 2;
+      if (homeBigLead) {
+        hFactor = 0.80;
+        aFactor = favSide === "away" ? 1.10 : 0.92;
+        stateLabel = `Home Leading +${goalDiff} · Tempo Slowdown (-15%)`;
+        stateTone = "neg";
+      } else {
+        aFactor = 0.80;
+        hFactor = favSide === "home" ? 1.10 : 0.92;
+        stateLabel = `Away Leading +${Math.abs(goalDiff)} · Tempo Slowdown (-15%)`;
+        stateTone = "neg";
+      }
+    }
+
+    const manualMult = Math.max(0.5, 1 + tempoAdj / 100);
+    const baseRemHome = homePre * remShareHome;
+    const baseRemAway = awayPre * remShareAway;
+
+    const remHomeLambda = Math.max(0.01, baseRemHome * hFactor * manualMult);
+    const remAwayLambda = Math.max(0.01, baseRemAway * aFactor * manualMult);
+    const remTotalLambda = remHomeLambda + remAwayLambda;
+    const baseRemTotal = Math.max(0.01, baseRemHome + baseRemAway);
+    const effectiveFactor = remTotalLambda / baseRemTotal;
+
+    return {
+      scope,
+      minute,
+      currentCorners: curCorners,
+      homeScore: hGoals,
+      awayScore: aGoals,
+      favSide,
+      remHomeLambda,
+      remAwayLambda,
+      remTotalLambda,
+      projFinalTotal: curCorners + remTotalLambda,
+      effectiveFactor,
+      stateLabel,
+      stateTone,
+    };
+  }
+
   global.CornerModel = {
     estimateExpectedCorners,
+    estimateInPlayCorners,
+    shiftPMF,
     getPMF,
     convolvePMF,
     lineProbabilities,

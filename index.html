@@ -13,7 +13,7 @@
     <section class="panel fixtures-panel">
       <div class="panel-header">
         <div>
-          <h2>Fixtures — Top 5 Leagues (Dec 18–22, 2026) &amp; UCL / UEL / UECL</h2>
+          <h2>Fixtures — Official Schedule (Dec 20–28, 2026) &amp; UCL / UEL</h2>
           <span class="hint">League filter: 1x = Show (Green) • 2x = Hide (Red) • 3x = Reset — click Sort again to reverse (&uarr;/&darr;)</span>
         </div>
         <div class="fixtures-controls">
@@ -57,11 +57,12 @@
             <div class="league-pills" id="dateSlicer">
               <button class="pill-btn active" data-date="all" type="button">All Dates</button>
               <button class="pill-btn" data-date="today" type="button">Today</button>
-              <button class="pill-btn" data-date="2026-12-18" type="button">Fri 18/12</button>
-              <button class="pill-btn" data-date="2026-12-19" type="button">Sat 19/12</button>
               <button class="pill-btn" data-date="2026-12-20" type="button">Sun 20/12</button>
               <button class="pill-btn" data-date="2026-12-21" type="button">Mon 21/12</button>
               <button class="pill-btn" data-date="2026-12-22" type="button">Tue 22/12</button>
+              <button class="pill-btn" data-date="2026-12-26" type="button">Sat 26/12</button>
+              <button class="pill-btn" data-date="2026-12-27" type="button">Sun 27/12</button>
+              <button class="pill-btn" data-date="2026-12-28" type="button">Mon 28/12</button>
               <button class="pill-btn" data-date="2027-01" type="button">Jan 2027</button>
             </div>
           </div>
@@ -83,6 +84,7 @@
               <button class="pill-btn active" data-signal="all" type="button">All Matches</button>
               <button class="pill-btn" data-signal="picks" type="button">Top Picks (&ge;58%)</button>
               <button class="pill-btn" data-signal="strong" type="button">Strong (&ge;62%)</button>
+              <button class="pill-btn pill-hot" data-signal="hot70" type="button" title="High-confidence picks ≥70% at 9.5 line">🔥 70%+</button>
               <button class="pill-btn" data-signal="over" type="button">Over 9.5 (&ge;58%)</button>
               <button class="pill-btn" data-signal="under" type="button">Under 9.5 (&ge;58%)</button>
             </div>
@@ -300,10 +302,77 @@
 
         <!-- Market Tabs -->
         <div class="tabs-bar" role="tablist">
-          <button class="tab-btn active" data-tab="ft" type="button">Full Time (FT O/U)</button>
-          <button class="tab-btn" data-tab="fh" type="button">First Half (1H O/U)</button>
-          <button class="tab-btn" data-tab="team" type="button">Team Corners</button>
-          <button class="tab-btn" data-tab="hdp" type="button">Corner Handicap</button>
+          <button class="tab-btn active" data-tab="ft" type="button">Full Time (FT)</button>
+          <button class="tab-btn" data-tab="fh" type="button">1st Half (1H)</button>
+          <button class="tab-btn" data-tab="sh" type="button">2nd Half (2H)</button>
+          <button class="tab-btn tab-btn-live" data-tab="live" type="button">● Live (In-Play)</button>
+          <button class="tab-btn" data-tab="team" type="button">Team</button>
+          <button class="tab-btn" data-tab="hdp" type="button">Handicap</button>
+        </div>
+
+        <!-- Live (In-Play) Control Box (shown when Live tab or Live EV market is active) -->
+        <div id="liveControlBox" class="live-box" style="display:none;">
+          <div class="live-box-top">
+            <span class="live-title"><i class="live-pulse"></i> In-Play State</span>
+            <span id="liveStateBadge" class="live-state-badge">Scores Level · Standard Pace (1.00×)</span>
+          </div>
+          <div class="live-inputs-grid">
+            <label class="field">
+              <span>Period</span>
+              <select id="liveScope">
+                <option value="ft" selected>FT Live (90')</option>
+                <option value="fh">1H Live (45')</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Minute (0–90')</span>
+              <input id="liveMinute" type="number" step="1" min="0" max="90" value="55" />
+            </label>
+            <label class="field">
+              <span>Current Corners</span>
+              <input id="liveCorners" type="number" step="1" min="0" max="35" value="5" />
+            </label>
+            <label class="field">
+              <span>Score (Home – Away)</span>
+              <div class="live-score-pair">
+                <input id="liveHomeScore" type="number" step="1" min="0" max="15" value="0" aria-label="Home goals" />
+                <span>–</span>
+                <input id="liveAwayScore" type="number" step="1" min="0" max="15" value="1" aria-label="Away goals" />
+              </div>
+            </label>
+            <label class="field">
+              <span>Corner FAV</span>
+              <select id="liveFavMode">
+                <option value="auto" selected>Auto (by &lambda;)</option>
+                <option value="home">Home FAV</option>
+                <option value="even">Even</option>
+                <option value="away">Away FAV</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Pace Adj. (<strong id="liveTempoLabel">0%</strong>)</span>
+              <input id="liveTempoAdj" type="range" min="-25" max="30" step="5" value="0" />
+            </label>
+          </div>
+          <div class="live-kpis">
+            <div class="live-kpi-item">
+              <span>Exp. Remaining</span>
+              <strong id="liveRemVal">+0.00</strong>
+            </div>
+            <div class="live-kpi-item">
+              <span>Projected Total</span>
+              <strong id="liveProjVal">0.00</strong>
+            </div>
+            <div class="live-kpi-item">
+              <span>Quick Presets</span>
+              <div class="live-presets">
+                <button class="pill-btn live-preset-btn" data-min="25" type="button">25'</button>
+                <button class="pill-btn live-preset-btn" data-min="45" type="button">HT 45'</button>
+                <button class="pill-btn live-preset-btn" data-min="60" type="button">60'</button>
+                <button class="pill-btn live-preset-btn" data-min="75" type="button">75'</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="market-click-hint hint">Click any row below to load that line into <strong>3. Bet Value Check</strong></div>
@@ -321,6 +390,8 @@
               <select id="evMarket">
                 <option value="ft">Full Time Corners (FT)</option>
                 <option value="fh">First Half Corners (1H)</option>
+                <option value="sh">Second Half Corners (2H)</option>
+                <option value="live">Live In-Play Corners</option>
                 <option value="home">Home Team Corners</option>
                 <option value="away">Away Team Corners</option>
               </select>
