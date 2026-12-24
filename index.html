@@ -2,91 +2,177 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Corner Analytics — Over/Under Corner Model</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=85.21" />
 </head>
 <body>
   <div class="app-shell">
 
+    <header class="topbar-workspace">
+      <div class="topbar-brand">
+        <span class="topbar-title">Corner Analytics</span>
+        <button id="openPatchNotesBtn" class="version-pill-btn" type="button" title="View Version &amp; Patch Log" aria-haspopup="dialog">
+          <span id="appVersionBadge">v85.21</span> &middot; Patch Notes
+        </button>
+        <span class="hint">Fair Line &amp; EV Model &middot; Pre-Match &amp; In-Play</span>
+      </div>
+      <div class="top-workspace-controls">
+        <div id="topPageTabs" class="page-tabs-bar page-tabs-top" role="tablist" aria-label="Workspace tabs">
+          <button class="page-tab-btn active" data-page="analysis" type="button">Analysis &amp; Fixtures</button>
+          <button class="page-tab-btn" data-page="past" type="button">Backtest <span id="topPastCountBadge" class="tab-count-pill">0</span></button>
+          <button class="page-tab-btn" data-page="tracker" type="button">Bet Ledger <span id="topLogCountBadge" class="tab-count-pill">0</span></button>
+        </div>
+        <div class="smart-sync-cluster">
+          <button id="smartSyncBtn" class="settings-gear-btn btn-sync-top" type="button" title="2-Way Sheet Sync (0 API quota) · Shift+Click to Force API Sync">
+            <span aria-hidden="true">&#8635;</span>
+            <span class="settings-gear-label">Smart Sync</span>
+          </button>
+          <span id="lastSyncTimeBadge" class="last-sync-badge" title="Last Google Sheets sync (0 API quota) and last external API fetch (ICT)">
+            <span id="sheetSyncTimeText">Sheet: -</span>
+            <span class="sync-badge-sep" aria-hidden="true">&middot;</span>
+            <span id="apiSyncTimeText">API: -</span>
+          </span>
+          <span id="apiHealthBadge" class="api-health-badge is-idle" title="External API status (click Smart Sync or ping)">API: Idle</span>
+        </div>
+        <button id="openSettingsBtn" class="settings-gear-btn" type="button" aria-label="Open Settings" title="Settings">
+          <span aria-hidden="true">&#9881;</span>
+          <span class="settings-gear-label">Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Signal 70 (Tue–Tue cycle · ≥70% @ 9.5 & no * estimated stats) -->
+    <section id="secConfidentWeek" class="panel cotw-panel">
+      <div class="panel-header cotw-header">
+        <div>
+          <h2>Signal 70</h2>
+          <span class="hint" id="signal70Hint">Tue–Tue cycle &middot; &ge;70% @ 9.5 &middot; verified stats (no *)</span>
+        </div>
+        <div class="cotw-actions">
+          <span id="cotwCountBadge" class="match-count-badge"><strong>0</strong> picks</span>
+          <button id="cotwViewListBtn" class="btn btn-secondary btn-xs btn-toggle-active" type="button">List</button>
+          <button id="cotwViewTabBtn" class="btn btn-secondary btn-xs" type="button">Tab Mode</button>
+          <button id="cotwToggleHideBtn" class="btn btn-secondary btn-xs" type="button">Hide</button>
+        </div>
+      </div>
+      <div id="cotwBody">
+        <div id="cotwCards" class="cotw-grid"></div>
+      </div>
+    </section>
+
     <!-- Fixtures Explorer: Top 5 European Leagues -->
-    <section class="panel fixtures-panel">
+    <section id="secFixtures" class="panel fixtures-panel">
       <div class="panel-header">
         <div>
-          <h2>Fixtures — Official Schedule (Dec 20–28, 2026) &amp; UCL / UEL</h2>
-          <span class="hint">League filter: 1x = Show (Green) • 2x = Hide (Red) • 3x = Reset — click Sort again to reverse (&uarr;/&darr;)</span>
+          <h2>Fixtures — API-First Schedule</h2>
+          <span id="fixturesSyncHint" class="hint">Connected to API-First (football-data.org + API-Football + OpenLigaDB) · Set Web App URL in Settings</span>
         </div>
         <div class="fixtures-controls">
           <span id="matchCountBadge" class="match-count-badge">Showing <strong>0</strong> matches</span>
           <span id="signalSummaryBadge" class="signal-summary-badge" title="Breakdown of Top Picks (≥58%) in current view"></span>
-          <input id="fixtureSearch" class="fixture-search" type="text" placeholder="Search team..." />
-          <button id="toggleFiltersBtn" class="btn btn-secondary btn-xs" type="button" title="Show or hide filter rows">Filters</button>
-          <button id="groupByLeagueBtn" class="btn btn-secondary btn-xs" type="button" title="Toggle grouping matches by league">Group by League</button>
-          <button id="toggleAllGroupsBtn" class="btn btn-secondary btn-xs" type="button" style="display:none;" title="Collapse or expand all league groups">Collapse All</button>
-          <button id="resetFiltersBtn" class="btn btn-secondary btn-xs" type="button">Reset Filters</button>
-          <button id="toggleFixturesBtn" class="btn btn-secondary btn-xs" type="button">Toggle Table</button>
+          <button id="toggleFiltersBtn" class="btn btn-secondary btn-xs" type="button" title="Show or hide advanced filters">Filters</button>
+          <button id="toggleFixturesBtn" class="btn btn-secondary btn-xs" type="button">Hide Table</button>
         </div>
       </div>
 
       <div id="fixturesCollapseWrap">
-        <div id="activeFiltersBar" class="active-filters-bar" style="display:none;"></div>
-        <div id="filtersWrap" class="slicer-stack">
-          <div class="slicer-row">
-            <span class="slicer-label">League</span>
-            <div class="league-pills" id="fixtureLeaguePills">
-              <button class="pill-btn active" data-league="all" type="button" title="League filter: 1x = Show (Green) • 2x = Hide (Red) • 3x = Reset — click Sort again to reverse (↑/↓)">All</button>
-              <button class="pill-btn" data-league="epl" type="button">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</button>
-              <button class="pill-btn" data-league="bundesliga" type="button">🇩🇪 Bundesliga</button>
-              <button class="pill-btn" data-league="bundesliga2" type="button">🇩🇪 2. Bundesliga</button>
-              <button class="pill-btn" data-league="laliga" type="button">🇪🇸 La Liga</button>
-              <button class="pill-btn" data-league="segunda" type="button">🇪🇸 Spain Segunda</button>
-              <button class="pill-btn" data-league="seriea" type="button">🇮🇹 Serie A</button>
-              <button class="pill-btn" data-league="ligue1" type="button">🇫🇷 Ligue 1</button>
-              <button class="pill-btn" data-league="ucl" type="button">🇪🇺 UCL</button>
-              <button class="pill-btn" data-league="uel" type="button">🇪🇺 Europa (UEL)</button>
-              <button class="pill-btn" data-league="uecl" type="button">🇪🇺 Conference (UECL)</button>
-              <button class="pill-btn" data-league="eredivisie" type="button">🇳🇱 Eredivisie</button>
-              <button class="pill-btn" data-league="championship" type="button">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Championship</button>
-              <button class="pill-btn" data-league="j1" type="button">🇯🇵 J1 League</button>
-              <button class="pill-btn" data-league="aleague" type="button">🇦🇺 A-League Men</button>
-            </div>
+        <!-- Mobile 1-Tap Quick Filter Strip -->
+        <div id="mobileQuickBar" class="mobile-quick-bar">
+          <button class="pill-btn active" data-qfilter="all" type="button">All</button>
+          <button class="pill-btn" data-qfilter="today" type="button">Today</button>
+          <button class="pill-btn" data-qfilter="live" type="button">● Live</button>
+          <button class="pill-btn" data-qfilter="incoming" type="button">Incoming</button>
+          <button class="pill-btn pill-hot" data-qfilter="hot70" type="button">🔥 70%+</button>
+          <button class="pill-btn" data-qfilter="picks" type="button">Top &ge;58%</button>
+          <button class="pill-btn" data-qfilter="hidepass" type="button">Hide Pass</button>
+          <button class="pill-btn" data-qfilter="hideest" type="button">Hide *</button>
+        </div>
+        <div class="primary-filters-bar">
+          <div class="primary-filter-group" id="fixtureLeaguePills">
+            <span class="slicer-label-inline">League</span>
+            <button class="pill-btn active" id="openLeagueModalBtn" type="button">Select Leagues ▾ <span id="leagueFilterSummary">(All)</span></button>
           </div>
-
-          <div class="slicer-row">
-            <span class="slicer-label">Date</span>
+          <span class="primary-slicer-sep" aria-hidden="true"></span>
+          <div class="primary-filter-group date-slicer-inline">
+            <span class="slicer-label-inline">Date</span>
             <div class="league-pills" id="dateSlicer">
-              <button class="pill-btn active" data-date="all" type="button">All Dates</button>
+              <button class="pill-btn active" data-date="all" type="button">All</button>
               <button class="pill-btn" data-date="today" type="button">Today</button>
-              <button class="pill-btn" data-date="2026-12-20" type="button">Sun 20/12</button>
-              <button class="pill-btn" data-date="2026-12-21" type="button">Mon 21/12</button>
-              <button class="pill-btn" data-date="2026-12-22" type="button">Tue 22/12</button>
-              <button class="pill-btn" data-date="2026-12-26" type="button">Sat 26/12</button>
-              <button class="pill-btn" data-date="2026-12-27" type="button">Sun 27/12</button>
-              <button class="pill-btn" data-date="2026-12-28" type="button">Mon 28/12</button>
-              <button class="pill-btn" data-date="2027-01" type="button">Jan 2027</button>
+              <button class="pill-btn" data-date="48h" type="button">48h</button>
+            </div>
+            <div class="date-picker-wrap">
+              <button type="button" id="datePickerBtn" class="pill-btn date-picker-btn" aria-haspopup="dialog" aria-expanded="false">
+                <span id="datePickerLabel">Calendar</span>
+              </button>
+              <div id="datePickerBackdrop" class="dp-mobile-backdrop" style="display:none;"></div>
+              <div id="datePickerPopup" class="date-picker-popup" role="dialog" aria-label="Date picker" style="display:none;">
+                <div class="dp-header">
+                  <span id="dpMonthTitle" class="dp-month-title">December 2026</span>
+                  <div class="dp-nav">
+                    <button type="button" id="dpPrevMonth" class="dp-nav-btn" aria-label="Previous month">&lsaquo;</button>
+                    <button type="button" id="dpNextMonth" class="dp-nav-btn" aria-label="Next month">&rsaquo;</button>
+                  </div>
+                </div>
+                <div class="dp-weekdays">
+                  <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+                </div>
+                <div id="dpGrid" class="dp-grid"></div>
+                <div class="dp-footer">
+                  <button type="button" id="dpTodayBtn" class="dp-link-btn">Today</button>
+                  <button type="button" id="dpClearBtn" class="dp-link-btn dp-muted">All Dates</button>
+                </div>
+              </div>
             </div>
           </div>
+          <span class="primary-slicer-sep" aria-hidden="true"></span>
+          <div class="primary-filter-group">
+            <span class="slicer-label-inline">Line</span>
+            <div class="scan-line-switch" id="scanLineSwitch" role="group" aria-label="Reference baseline line">
+              <button class="pill-btn active" data-scanline="9.5" type="button" title="Fixed 9.5 Baseline">9.5</button>
+            </div>
+          </div>
+        </div>
+        <div id="activeFiltersBar" class="active-filters-bar" style="display:none;">
+          <div id="activeFiltersChips" class="active-filters-chips"></div>
+          <button id="resetFiltersBtn" class="btn btn-secondary btn-xs" type="button">Reset Filters</button>
+        </div>
+        <div id="filtersWrap" class="slicer-stack advanced-slicers-box" style="display:none;">
 
           <div class="slicer-row">
             <span class="slicer-label">Time</span>
             <div class="league-pills" id="timeSlicer">
               <button class="pill-btn active" data-time="all" type="button">All Times</button>
               <button class="pill-btn" data-time="live" type="button">Live</button>
-              <button class="pill-btn" data-time="incoming" type="button">Incoming</button>
-              <button class="pill-btn" data-time="prime" type="button">Prime (17:30–23:30)</button>
-              <button class="pill-btn" data-time="late" type="button">Late Night (00:00–03:30)</button>
+              <button class="pill-btn" data-time="incoming" type="button">Incoming (24h)</button>
+              <button class="pill-btn" data-time="afternoon" type="button">12–16</button>
+              <button class="pill-btn" data-time="evening" type="button">17–20</button>
+              <button class="pill-btn" data-time="night" type="button">21–23</button>
+              <button class="pill-btn" data-time="late" type="button">00–05</button>
             </div>
           </div>
 
           <div class="slicer-row">
-            <span class="slicer-label">Filter @ 9.5</span>
+            <span class="slicer-label" id="filterLineLabel">Filter @ 9.5</span>
             <div class="league-pills" id="signalSlicer">
-              <button class="pill-btn active" data-signal="all" type="button">All Matches</button>
-              <button class="pill-btn" data-signal="picks" type="button">Top Picks (&ge;58%)</button>
-              <button class="pill-btn" data-signal="strong" type="button">Strong (&ge;62%)</button>
-              <button class="pill-btn pill-hot" data-signal="hot70" type="button" title="High-confidence picks ≥70% at 9.5 line">🔥 70%+</button>
-              <button class="pill-btn" data-signal="over" type="button">Over 9.5 (&ge;58%)</button>
-              <button class="pill-btn" data-signal="under" type="button">Under 9.5 (&ge;58%)</button>
+              <button class="pill-btn active" data-signal="all" type="button">All</button>
+              <button class="pill-btn pill-hot" data-signal="hot70" type="button" title="High-confidence picks ≥70% at selected scan line">🔥 70%+</button>
+              <button class="pill-btn" data-signal="picks" type="button">&ge;58%</button>
+              <button class="pill-btn" data-signal="over" type="button">Over Only</button>
+              <button class="pill-btn" data-signal="under" type="button">Under Only</button>
+            </div>
+          </div>
+
+          <div class="slicer-row">
+            <span class="slicer-label">Quality &amp; View</span>
+            <div class="league-pills">
+              <button class="pill-btn" id="hidePassBtn" type="button" title="Toggle hiding matches with Pass signal (&lt;58%)">Hide Pass</button>
+              <button class="pill-btn" id="hideEstimatedBtn" type="button" title="Toggle hiding matches that use estimated stats (*)">Hide *</button>
+              <button class="pill-btn" id="groupByLeagueBtn" type="button" title="Toggle grouping matches by league">Group by League</button>
+              <button class="pill-btn" id="toggleAllGroupsBtn" type="button" style="display:none;" title="Collapse or expand all league groups">Collapse All</button>
             </div>
           </div>
 
@@ -94,18 +180,18 @@
             <span class="slicer-label">Sort By</span>
             <div class="league-pills" id="sortSlicer">
               <button class="pill-btn active" data-sort="time" data-label="Date / Time" type="button">Date / Time &uarr;</button>
-              <button class="pill-btn" data-sort="tod" data-label="Time of Day" type="button">Time of Day</button>
               <button class="pill-btn" data-sort="league" data-label="League" type="button">League</button>
-              <button class="pill-btn" data-sort="home" data-label="Home A–Z" type="button">Home A–Z</button>
               <button class="pill-btn" data-sort="lam" data-label="Exp. Corners" type="button">Exp. Corners</button>
-              <button class="pill-btn" data-sort="over95" data-label="Over 9.5 %" type="button">Over 9.5 %</button>
+              <button class="pill-btn" data-sort="fair" data-label="Fair Line" type="button">Fair Line</button>
               <button class="pill-btn" data-sort="prob" data-label="Confidence %" type="button">Confidence %</button>
-              <button class="pill-btn" id="hidePassBtn" type="button" title="Toggle hiding matches with Pass signal (&lt;58%)">Hide Pass</button>
             </div>
           </div>
         </div>
 
-        <div class="table-wrap fixtures-scroll">
+        <!-- Mobile Card List (eliminates horizontal table scrolling on phones) -->
+        <div id="fixturesCards" class="fixtures-cards-list"></div>
+
+        <div class="table-wrap fixtures-scroll fixtures-desktop-table">
           <table class="data-table fixtures-table">
             <thead id="fixturesThead">
               <tr>
@@ -113,9 +199,9 @@
                 <th class="sortable-th" data-sort="home">Home<span class="sort-arrow"></span></th>
                 <th class="sortable-th" data-sort="away">Away<span class="sort-arrow"></span></th>
                 <th class="sortable-th" data-sort="lam">Exp. (&lambda;)<span class="sort-arrow"></span></th>
-                <th class="sortable-th" data-sort="over95">Over 9.5<span class="sort-arrow"></span></th>
-                <th class="sortable-th" data-sort="prob">Pick @ 9.5 (Min Odds)<span class="sort-arrow"></span></th>
-                <th>Action</th>
+                <th class="sortable-th" data-sort="fair">Fair<span class="sort-arrow"></span></th>
+                <th class="sortable-th" data-sort="over95"><span id="thOverLineLabel">Over 9.5</span><span class="sort-arrow"></span></th>
+                <th class="sortable-th" data-sort="prob"><span id="thPickLineLabel">Pick @ 9.5 (Min Odds)</span><span class="sort-arrow"></span></th>
               </tr>
             </thead>
             <tbody id="fixturesBody"></tbody>
@@ -126,30 +212,49 @@
 
     <main class="main-grid">
       <!-- Left Column: Inputs & Model Config -->
-      <section class="panel input-panel">
-        <div class="panel-header">
-          <h2>1. Matchup &amp; Corner Statistics</h2>
-          <span class="hint">Home/Away split or 5–10 match average recommended</span>
+      <section id="secStats" class="panel input-panel">
+        <div class="panel-header stats-panel-header">
+          <div>
+            <h2>1. Matchup &amp; Corner Statistics</h2>
+            <span class="hint">Home/Away split or 5–10 match average recommended</span>
+          </div>
+          <button id="closeStatsDrawerBtn" class="btn btn-secondary btn-xs" type="button">Close</button>
         </div>
 
+        <div id="statsBodyWrap" class="stats-body-wrap">
         <div class="league-row">
           <label class="field">
             <span>League Preset</span>
             <select id="leaguePreset">
+              <option value="epl">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (Avg 5.80 / 4.65)</option>
+              <option value="championship">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Championship (Avg 5.20 / 5.20)</option>
+              <option value="facup">🏴󠁧󠁢󠁥󠁮󠁧󠁿 FA Cup (Avg 5.55 / 4.55)</option>
+              <option value="eflcup">🏴󠁧󠁢󠁥󠁮󠁧󠁿 EFL Cup (Avg 5.60 / 4.60)</option>
               <option value="bundesliga">🇩🇪 Bundesliga (Avg 5.65 / 4.70)</option>
               <option value="bundesliga2">🇩🇪 2. Bundesliga (Avg 5.77 / 5.24)</option>
-              <option value="epl">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (Avg 5.80 / 4.65)</option>
+              <option value="dfbpokal">🇩🇪 DFB-Pokal (Avg 5.60 / 4.65)</option>
               <option value="laliga">🇪🇸 La Liga (Avg 5.50 / 4.30)</option>
               <option value="segunda">🇪🇸 Spain Segunda (Avg 5.26 / 4.29)</option>
+              <option value="copadelrey">🇪🇸 Copa del Rey (Avg 5.40 / 4.25)</option>
               <option value="seriea">🇮🇹 Serie A (Avg 5.30 / 4.30)</option>
+              <option value="coppaitalia">🇮🇹 Coppa Italia (Avg 5.25 / 4.20)</option>
               <option value="ligue1">🇫🇷 Ligue 1 (Avg 4.77 / 4.38)</option>
+              <option value="coupedefrance">🇫🇷 Coupe de France (Avg 4.85 / 4.30)</option>
               <option value="ucl">🇪🇺 Champions League (Avg 5.20 / 4.30)</option>
               <option value="uel">🇪🇺 Europa League (Avg 5.67 / 4.05)</option>
               <option value="uecl">🇪🇺 Conference League (Avg 5.30 / 4.35)</option>
               <option value="eredivisie">🇳🇱 Eredivisie (Avg 5.70 / 4.40)</option>
-              <option value="championship">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Championship (Avg 5.20 / 5.20)</option>
+              <option value="ligaportugal">🇵🇹 Liga Portugal (Draft Avg 5.05 / 4.16)</option>
+              <option value="brazil_serie_a">🇧🇷 Brazil Serie A (Draft Avg 5.55 / 4.55)</option>
               <option value="j1">🇯🇵 J1 League (Avg 5.15 / 4.31)</option>
               <option value="aleague">🇦🇺 A-League Men (Avg 5.21 / 4.26)</option>
+              <option value="saudi">🇸🇦 Saudi Pro League (Draft Avg 5.30 / 4.40)</option>
+              <option value="proleague">🇧🇪 Pro League (Draft Avg 5.51 / 4.73)</option>
+              <option value="superlig">🇹🇷 Süper Lig (Draft Avg 5.21 / 4.07)</option>
+              <option value="swiss">🇨🇭 Swiss Super League (Draft Avg 5.68 / 5.08)</option>
+              <option value="eliteserien">🇳🇴 Eliteserien (Draft Avg 5.80 / 5.10)</option>
+              <option value="allsvenskan">🇸🇪 Allsvenskan (Draft Avg 5.46 / 4.77)</option>
+              <option value="superliga">🇩🇰 Superliga (Draft Avg 5.35 / 4.55)</option>
               <option value="custom">Custom League Averages</option>
             </select>
           </label>
@@ -166,12 +271,15 @@
         <div class="teams-grid">
           <!-- Home Team -->
           <div class="team-card home-card">
-            <div class="team-card-title">
-              <span class="dot home-dot"></span>
-              <span>Home Team</span>
+            <div class="team-card-head">
+              <div class="team-card-title">
+                <span class="dot home-dot"></span>
+                <span>Home Team</span>
+              </div>
+              <button id="saveHomeOverrideBtn" class="btn btn-secondary btn-xs" type="button" title="Save Home stats to Local Database Override">Save to DB</button>
             </div>
             <label class="field">
-              <span>Select from Top 5 Leagues</span>
+              <span>Select Team from Database</span>
               <select id="homeTeamSelect"></select>
             </label>
             <label class="field">
@@ -180,12 +288,22 @@
             </label>
             <div class="two-col">
               <label class="field">
-                <span>Corners For / Match</span>
+                <span>Season Home For</span>
                 <input id="homeFor" type="number" step="0.05" min="0" max="20" value="7.80" />
               </label>
               <label class="field">
-                <span>Corners Against / Match</span>
+                <span>Season Home Against</span>
                 <input id="homeAgainst" type="number" step="0.05" min="0" max="20" value="1.80" />
+              </label>
+            </div>
+            <div class="two-col">
+              <label class="field">
+                <span>Last 5–6 For (Opt.)</span>
+                <input id="homeRecentFor" type="number" step="0.05" min="0" max="20" value="" placeholder="Optional" />
+              </label>
+              <label class="field">
+                <span>Last 5–6 Against (Opt.)</span>
+                <input id="homeRecentAgainst" type="number" step="0.05" min="0" max="20" value="" placeholder="Optional" />
               </label>
             </div>
             <label class="field">
@@ -197,12 +315,15 @@
 
           <!-- Away Team -->
           <div class="team-card away-card">
-            <div class="team-card-title">
-              <span class="dot away-dot"></span>
-              <span>Away Team</span>
+            <div class="team-card-head">
+              <div class="team-card-title">
+                <span class="dot away-dot"></span>
+                <span>Away Team</span>
+              </div>
+              <button id="saveAwayOverrideBtn" class="btn btn-secondary btn-xs" type="button" title="Save Away stats to Local Database Override">Save to DB</button>
             </div>
             <label class="field">
-              <span>Select from Top 5 Leagues</span>
+              <span>Select Team from Database</span>
               <select id="awayTeamSelect"></select>
             </label>
             <label class="field">
@@ -211,12 +332,22 @@
             </label>
             <div class="two-col">
               <label class="field">
-                <span>Corners For / Match</span>
+                <span>Season Away For</span>
                 <input id="awayFor" type="number" step="0.05" min="0" max="20" value="3.70" />
               </label>
               <label class="field">
-                <span>Corners Against / Match</span>
+                <span>Season Away Against</span>
                 <input id="awayAgainst" type="number" step="0.05" min="0" max="20" value="7.00" />
+              </label>
+            </div>
+            <div class="two-col">
+              <label class="field">
+                <span>Last 5–6 For (Opt.)</span>
+                <input id="awayRecentFor" type="number" step="0.05" min="0" max="20" value="" placeholder="Optional" />
+              </label>
+              <label class="field">
+                <span>Last 5–6 Against (Opt.)</span>
+                <input id="awayRecentAgainst" type="number" step="0.05" min="0" max="20" value="" placeholder="Optional" />
               </label>
             </div>
             <label class="field">
@@ -250,7 +381,16 @@
               <input id="varMultiplier" type="number" step="0.05" min="1.00" max="2.50" value="1.20" />
             </label>
           </div>
-          <div class="two-col" style="margin-top: 10px;">
+          <div class="three-col" style="margin-top: 10px;">
+            <label class="field">
+              <span>Recent Form Weight (5–6m)</span>
+              <select id="recentWeight">
+                <option value="0">0% (Season Split Only)</option>
+                <option value="0.25">25% Recent / 75% Season</option>
+                <option value="0.35" selected>35% Recent / 65% Season</option>
+                <option value="0.50">50% Recent / 50% Season</option>
+              </select>
+            </label>
             <label class="field">
               <span>First Half Share (1H %)</span>
               <input id="fhShare" type="number" step="1" min="30" max="65" value="46" />
@@ -261,13 +401,23 @@
             </label>
           </div>
         </div>
+        </div>
       </section>
 
-      <!-- Right Column: Results, Chart & EV Calculator -->
-      <section class="panel output-panel">
-        <div class="panel-header">
-          <h2>2. Probability Output</h2>
-          <span class="badge-live" id="modelBadge">Negative Binomial • Balanced</span>
+      <!-- Workspace Output + Bet Value Check -->
+      <section id="secOutput" class="panel output-panel output-workspace">
+        <div class="output-main-col">
+
+        <!-- Active Matchup Quick Banner (especially helpful on mobile) -->
+        <div class="active-match-banner">
+          <div class="amb-info">
+            <span class="amb-teams" id="ambTeams">Arsenal vs Manchester United</span>
+            <span class="amb-meta" id="ambMeta">Premier League</span>
+          </div>
+          <div class="amb-actions">
+            <button id="ambEditStatsBtn" class="btn btn-secondary btn-xs" type="button">Edit Stats</button>
+            <button id="ambGoLiveBtn" class="btn btn-xs btn-live-pill" type="button">● In-Play</button>
+          </div>
         </div>
 
         <!-- KPI Summary -->
@@ -292,7 +442,7 @@
         <!-- Probability Distribution SVG -->
         <div class="chart-card">
           <div class="chart-header">
-            <span>Total Corners Probability Distribution (0–18+)</span>
+            <span id="chartTitleText">FT Total Corners Distribution (0–18+)</span>
             <span class="chart-legend">
               <i class="legend-dot"></i> Probability (%)
             </span>
@@ -300,128 +450,135 @@
           <div id="distChart" class="dist-chart" aria-label="Corner probability distribution chart"></div>
         </div>
 
-        <!-- Market Tabs -->
-        <div class="tabs-bar" role="tablist">
-          <button class="tab-btn active" data-tab="ft" type="button">Full Time (FT)</button>
-          <button class="tab-btn" data-tab="fh" type="button">1st Half (1H)</button>
-          <button class="tab-btn" data-tab="sh" type="button">2nd Half (2H)</button>
-          <button class="tab-btn tab-btn-live" data-tab="live" type="button">● Live (In-Play)</button>
-          <button class="tab-btn" data-tab="team" type="button">Team</button>
-          <button class="tab-btn" data-tab="hdp" type="button">Handicap</button>
-        </div>
-
-        <!-- Live (In-Play) Control Box (shown when Live tab or Live EV market is active) -->
-        <div id="liveControlBox" class="live-box" style="display:none;">
-          <div class="live-box-top">
-            <span class="live-title"><i class="live-pulse"></i> In-Play State</span>
-            <span id="liveStateBadge" class="live-state-badge">Scores Level · Standard Pace (1.00×)</span>
-          </div>
-          <div class="live-inputs-grid">
-            <label class="field">
-              <span>Period</span>
-              <select id="liveScope">
-                <option value="ft" selected>FT Live (90')</option>
-                <option value="fh">1H Live (45')</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Minute (0–90')</span>
-              <input id="liveMinute" type="number" step="1" min="0" max="90" value="55" />
-            </label>
-            <label class="field">
-              <span>Current Corners</span>
-              <input id="liveCorners" type="number" step="1" min="0" max="35" value="5" />
-            </label>
-            <label class="field">
-              <span>Score (Home – Away)</span>
-              <div class="live-score-pair">
-                <input id="liveHomeScore" type="number" step="1" min="0" max="15" value="0" aria-label="Home goals" />
-                <span>–</span>
-                <input id="liveAwayScore" type="number" step="1" min="0" max="15" value="1" aria-label="Away goals" />
-              </div>
-            </label>
-            <label class="field">
-              <span>Corner FAV</span>
-              <select id="liveFavMode">
-                <option value="auto" selected>Auto (by &lambda;)</option>
-                <option value="home">Home FAV</option>
-                <option value="even">Even</option>
-                <option value="away">Away FAV</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Pace Adj. (<strong id="liveTempoLabel">0%</strong>)</span>
-              <input id="liveTempoAdj" type="range" min="-25" max="30" step="5" value="0" />
-            </label>
-          </div>
-          <div class="live-kpis">
-            <div class="live-kpi-item">
-              <span>Exp. Remaining</span>
-              <strong id="liveRemVal">+0.00</strong>
-            </div>
-            <div class="live-kpi-item">
-              <span>Projected Total</span>
-              <strong id="liveProjVal">0.00</strong>
-            </div>
-            <div class="live-kpi-item">
-              <span>Quick Presets</span>
-              <div class="live-presets">
-                <button class="pill-btn live-preset-btn" data-min="25" type="button">25'</button>
-                <button class="pill-btn live-preset-btn" data-min="45" type="button">HT 45'</button>
-                <button class="pill-btn live-preset-btn" data-min="60" type="button">60'</button>
-                <button class="pill-btn live-preset-btn" data-min="75" type="button">75'</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="market-click-hint hint">Click any row below to load that line into <strong>3. Bet Value Check</strong></div>
         <div id="tabContent" class="table-wrap"></div>
 
-        <!-- EV & Bankroll Calculator -->
-        <div class="ev-card">
+        </div>
+
+        <!-- Bet Value Check (side-by-side on desktop) -->
+        <aside class="output-side-col">
+        <div id="secValue" class="ev-card ev-card-docked">
           <div class="ev-header">
-            <h3>3. Bet Value Check</h3>
-            <span class="hint">Is the bookmaker's price worth betting?</span>
+            <div>
+              <h3>Bet Value Check</h3>
+              <span class="hint" id="evModeHint">Pre-Match baseline</span>
+              <span class="ev-loaded-badge" id="evLoadedBadge" style="display:none;"></span>
+            </div>
+            <div class="ev-mode-switch" role="group" aria-label="Bet Value Check mode">
+              <button class="pill-btn active" data-evmode="pre" type="button">Pre-Match</button>
+              <button class="pill-btn" data-evmode="live" type="button">In-Play</button>
+            </div>
+          </div>
+          <div id="evInlineLiveBox" class="ev-inline-live" style="display:none;">
+            <div class="ev-inline-top">
+              <span class="live-title"><i class="live-pulse"></i> In-Play State</span>
+              <div class="ev-live-scope-switch" id="evLiveScopeSwitch" role="group" aria-label="In-Play scope">
+                <button class="pill-btn active" data-livescope="ft" type="button">FT</button>
+                <button class="pill-btn" data-livescope="fh" type="button">1H</button>
+              </div>
+            </div>
+            <div class="ev-inline-meta-row">
+              <span id="evInlineStateBadge" class="live-state-badge">0' · 0c (+9.5) → Proj 9.5</span>
+            </div>
+            <div class="ev-inline-presets" id="evInlinePresets">
+              <button class="pill-btn ev-min-chip" data-evmin="45" type="button">HT 45'</button>
+              <button class="pill-btn ev-min-chip" data-evmin="55" type="button">55'</button>
+              <button class="pill-btn ev-min-chip" data-evmin="65" type="button">65'</button>
+              <button class="pill-btn ev-min-chip" data-evmin="75" type="button">75'</button>
+            </div>
+            <div class="ev-inline-grid">
+              <div class="field">
+                <span id="evLiveMinLabel">Minute (0–90')</span>
+                <div class="stepper-wrap stepper-mini">
+                  <button class="step-btn" data-target="evLiveMin" data-delta="-5" type="button">-5</button>
+                  <input id="evLiveMin" type="number" inputmode="numeric" min="0" max="90" step="1" value="55" />
+                  <button class="step-btn" data-target="evLiveMin" data-delta="5" type="button">+5</button>
+                </div>
+              </div>
+              <div class="field">
+                <span>Red Cards (H / A)</span>
+                <div class="ht-rc-pair">
+                  <select id="evLiveHomeRC" aria-label="Home red cards">
+                    <option value="0" selected>H: 0 RC</option>
+                    <option value="1">H: 1 RC</option>
+                    <option value="2">H: 2 RC</option>
+                  </select>
+                  <select id="evLiveAwayRC" aria-label="Away red cards">
+                    <option value="0" selected>A: 0 RC</option>
+                    <option value="1">A: 1 RC</option>
+                    <option value="2">A: 2 RC</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <span>Score (Home – Away)</span>
+                <div class="ht-split-pair">
+                  <div class="stepper-wrap stepper-mini">
+                    <button class="step-btn" data-target="evLiveHomeScore" data-delta="-1" type="button">&minus;</button>
+                    <input id="evLiveHomeScore" type="number" inputmode="numeric" min="0" max="15" step="1" value="0" aria-label="Home goals" />
+                    <button class="step-btn" data-target="evLiveHomeScore" data-delta="1" type="button">+</button>
+                  </div>
+                  <span>–</span>
+                  <div class="stepper-wrap stepper-mini">
+                    <button class="step-btn" data-target="evLiveAwayScore" data-delta="-1" type="button">&minus;</button>
+                    <input id="evLiveAwayScore" type="number" inputmode="numeric" min="0" max="15" step="1" value="1" aria-label="Away goals" />
+                    <button class="step-btn" data-target="evLiveAwayScore" data-delta="1" type="button">+</button>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <span>Corners (Home – Away)</span>
+                <div class="ht-split-pair">
+                  <div class="stepper-wrap stepper-mini">
+                    <button class="step-btn" data-target="evLiveHomeCorners" data-delta="-1" type="button">&minus;</button>
+                    <input id="evLiveHomeCorners" type="number" inputmode="numeric" min="0" max="25" step="1" value="3" aria-label="Home corners" />
+                    <button class="step-btn" data-target="evLiveHomeCorners" data-delta="1" type="button">+</button>
+                  </div>
+                  <span>–</span>
+                  <div class="stepper-wrap stepper-mini">
+                    <button class="step-btn" data-target="evLiveAwayCorners" data-delta="-1" type="button">&minus;</button>
+                    <input id="evLiveAwayCorners" type="number" inputmode="numeric" min="0" max="25" step="1" value="2" aria-label="Away corners" />
+                    <button class="step-btn" data-target="evLiveAwayCorners" data-delta="1" type="button">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="ev-inputs">
-            <label class="field">
+            <div class="field ev-market-field">
               <span>Market</span>
-              <select id="evMarket">
-                <option value="ft">Full Time Corners (FT)</option>
-                <option value="fh">First Half Corners (1H)</option>
-                <option value="sh">Second Half Corners (2H)</option>
-                <option value="live">Live In-Play Corners</option>
-                <option value="home">Home Team Corners</option>
-                <option value="away">Away Team Corners</option>
-              </select>
-            </label>
-            <label class="field">
+              <input type="hidden" id="evMarket" value="ft" />
+              <div id="evMarketPills" class="seg-control" role="group" aria-label="Select market">
+                <button type="button" class="seg-btn active" data-mkt="ft">FT</button>
+                <button type="button" class="seg-btn" data-mkt="fh">1H</button>
+              </div>
+            </div>
+            <div class="field">
               <span>Pick</span>
-              <select id="evSide">
-                <option value="over">Over</option>
-                <option value="under">Under</option>
-              </select>
-            </label>
-            <label class="field">
+              <input type="hidden" id="evSide" value="over" />
+              <div id="evSidePills" class="seg-control" role="group" aria-label="Select Over or Under">
+                <button type="button" class="seg-btn seg-over active" data-side="over">Over</button>
+                <button type="button" class="seg-btn seg-under" data-side="under">Under</button>
+              </div>
+            </div>
+            <div class="field">
               <span>Line</span>
-              <input id="evLine" type="number" step="0.5" min="0.5" max="20.5" value="9.5" />
-            </label>
-            <label class="field">
-              <span>Odds Type</span>
-              <select id="oddsFormat">
-                <option value="decimal">Decimal (1.92)</option>
-                <option value="hk" selected>HK (0.92)</option>
-                <option value="malay">Malay (0.92 / -0.85)</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Odds Offered</span>
-              <input id="evOdds" type="number" step="0.01" value="0.90" />
-            </label>
-            <label class="field">
-              <span>Your Budget</span>
-              <input id="bankroll" type="number" step="50" min="1" value="1000" />
+              <div class="stepper-wrap">
+                <button class="step-btn" data-target="evLine" data-delta="-0.5" type="button">&minus;</button>
+                <input id="evLine" type="number" inputmode="decimal" step="0.5" min="0.5" max="25.5" value="9.5" />
+                <button class="step-btn" data-target="evLine" data-delta="0.5" type="button">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <span>Odds Offered <span id="evOddsFormatTag" class="odds-format-tag">(HK)</span></span>
+              <div class="stepper-wrap">
+                <button class="step-btn" data-target="evOdds" data-delta="-0.02" type="button">&minus;</button>
+                <input id="evOdds" type="number" inputmode="decimal" step="0.01" value="0.90" />
+                <button class="step-btn" data-target="evOdds" data-delta="0.02" type="button">+</button>
+              </div>
+            </div>
+            <label class="field ev-bet-amount-field">
+              <span>Bet Amount (THB)</span>
+              <input id="bankroll" type="number" step="50" min="1" value="300" />
             </label>
           </div>
 
@@ -442,54 +599,204 @@
               <span class="ev-stat-sub" id="evValueSub">-</span>
             </div>
             <div class="ev-stat">
-              <span class="ev-stat-label">Suggested Bet</span>
+              <span class="ev-stat-label">Exp. Profit (EV)</span>
               <strong id="evStake">-</strong>
               <span class="ev-stat-sub" id="evStakeSub">-</span>
             </div>
           </div>
+          <div class="ev-stake-presets" role="group" aria-label="Quick bet amount presets">
+            <button class="pill-btn ev-stake-chip" data-stake="300" type="button">300</button>
+            <button class="pill-btn ev-stake-chip" data-stake="500" type="button">500</button>
+            <button class="pill-btn ev-stake-chip" data-stake="1000" type="button">1000</button>
+          </div>
           <div id="evVerdict" class="ev-verdict"></div>
 
           <div class="ev-actions">
-            <button id="saveLogBtn" class="btn btn-primary" type="button">+ Save to Log</button>
+            <button id="saveLogBtn" class="btn btn-primary" type="button">+ Save to Ledger</button>
           </div>
         </div>
+        </aside>
       </section>
     </main>
 
-    <!-- Bottom Section: Match Tracker & Backtest Log -->
-    <section class="panel tracker-panel">
+    <!-- Backtest Section: Model Accuracy Check & Team/League Calibration -->
+    <section id="secPast" class="panel past-panel" style="display:none;">
       <div class="panel-header">
         <div>
-          <h2>4. Match Log &amp; Backtest Tracker</h2>
-          <span class="hint">Stored locally in browser LocalStorage with CSV export/import</span>
+          <h2>Backtest &mdash; Model Accuracy &amp; Calibration</h2>
+          <span class="hint">Syncs 2-way with Google Sheets (Past_Backtest) &amp; calibrates future Team/League projections</span>
         </div>
         <div class="tracker-actions">
-          <button id="exportCsvBtn" class="btn btn-secondary" type="button">Export CSV</button>
-          <label class="btn btn-secondary file-btn">
+          <button id="toggleAddPastBtn" class="btn btn-secondary btn-xs" type="button">+ Add Match</button>
+          <button id="syncPastSheetBtn" class="btn btn-secondary btn-xs" type="button" title="Pull &amp; push Backtest records with Past_Backtest sheet">&#8635; Sync Sheet</button>
+          <button id="toggleAutoTuneBtn" class="btn btn-secondary btn-xs btn-toggle-active" type="button" title="Use graded Backtest results to calibrate future Team &amp; League projections">Auto-Tune: ON</button>
+          <button id="exportPastCsvBtn" class="btn btn-secondary btn-xs" type="button">Export CSV</button>
+          <label class="btn btn-secondary btn-xs file-btn">
             Import CSV
-            <input id="importCsvInput" type="file" accept=".csv" hidden />
+            <input id="importPastCsvInput" type="file" accept=".csv" hidden />
           </label>
-          <button id="clearLogBtn" class="btn btn-danger" type="button">Clear Log</button>
+          <button id="clearPastBtn" class="btn btn-danger btn-xs" type="button">Clear Backtest</button>
         </div>
       </div>
 
-      <div class="tracker-summary" id="trackerSummary"></div>
+      <div id="pastAddBox" class="past-add-box" style="display:none;">
+        <div class="past-add-grid">
+          <label class="field">
+            <span>Date</span>
+            <input id="pastAddDate" type="date" />
+          </label>
+          <label class="field">
+            <span>League</span>
+            <select id="pastAddLeague"></select>
+          </label>
+          <label class="field">
+            <span>Home Team</span>
+            <select id="pastAddHome"></select>
+          </label>
+          <label class="field">
+            <span>Away Team</span>
+            <select id="pastAddAway"></select>
+          </label>
+          <label class="field">
+            <span>Actual FT Corners</span>
+            <input id="pastAddActual" type="number" inputmode="numeric" min="0" max="40" step="1" placeholder="e.g. 11" />
+          </label>
+          <div class="past-add-submit">
+            <button id="pastAddSubmitBtn" class="btn btn-primary btn-xs" type="button">Add to Backtest</button>
+          </div>
+        </div>
+      </div>
 
-      <div class="table-wrap">
-        <table class="data-table" id="trackerTable">
+      <div id="pastCalibrationBanner" class="past-cal-banner" style="display:none;"></div>
+      <div id="pastSummary" class="past-summary-grid"></div>
+
+      <div id="pastLeagueBreakdownWrap" class="past-league-panel" style="display:none;">
+        <button id="togglePastLeagueBtn" class="past-league-toggle" type="button" aria-expanded="false">
+          <span id="pastLeagueToggleText">League Accuracy &amp; Bias Breakdown</span>
+          <span id="pastLeagueChevron" class="group-chevron">&#9656;</span>
+        </button>
+        <div id="pastLeagueGrid" class="past-lg-grid" style="display:none;"></div>
+      </div>
+
+      <div class="past-filters-bar">
+        <div class="past-filter-group">
+          <span class="slicer-label-inline">Scope</span>
+          <div class="league-pills" id="pastScopeSlicer">
+            <button class="pill-btn active" data-pastscope="finished" type="button">Finished</button>
+            <button class="pill-btn" data-pastscope="all" type="button">All Schedule</button>
+          </div>
+        </div>
+        <span class="primary-slicer-sep" aria-hidden="true"></span>
+        <div class="past-filter-group">
+          <span class="slicer-label-inline">Filter</span>
+          <div class="league-pills" id="pastFilterSlicer">
+            <button class="pill-btn active" data-pastfilter="all" type="button">All</button>
+            <button class="pill-btn pill-hot" data-pastfilter="hot70" type="button">🔥 70%+</button>
+            <button class="pill-btn" data-pastfilter="picks" type="button">&ge;58%</button>
+            <button class="pill-btn" data-pastfilter="over" type="button">Over</button>
+            <button class="pill-btn" data-pastfilter="under" type="button">Under</button>
+            <button class="pill-btn" data-pastfilter="graded" type="button">Graded</button>
+            <button class="pill-btn" data-pastfilter="pending" type="button">Pending</button>
+          </div>
+        </div>
+        <div class="past-search-group">
+          <select id="pastLeagueFilter" class="past-league-select" aria-label="Filter past matches by league">
+            <option value="all">All Leagues</option>
+          </select>
+          <input id="pastSearch" class="fixture-search" type="text" placeholder="Search team..." />
+        </div>
+      </div>
+
+      <div id="pastCards" class="past-cards-list"></div>
+
+      <div class="table-wrap past-desktop-table">
+        <table class="data-table past-table">
+          <thead>
+            <tr>
+              <th>Date / League</th>
+              <th>Match</th>
+              <th>Exp (&lambda;)</th>
+              <th id="pastModelColHeader">Model @ 9.5</th>
+              <th>Actual Corners</th>
+              <th>Check / Error</th>
+            </tr>
+          </thead>
+          <tbody id="pastBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Bet Ledger Section: Unified UI matching Backtest -->
+    <section id="secTracker" class="panel tracker-panel" style="display:none;">
+      <div class="panel-header">
+        <div>
+          <h2>Bet Ledger &mdash; Wagering &amp; ROI Tracker</h2>
+          <span class="hint">Syncs 2-way with Google Sheets (MatchLog) &amp; tracks settled PnL, ROI &amp; calibration</span>
+        </div>
+        <div class="tracker-actions">
+          <button id="syncLedgerSheetBtn" class="btn btn-secondary btn-xs" type="button" title="Pull &amp; push Bet Ledger records with MatchLog sheet">&#8635; Sync Sheet</button>
+          <button id="exportCsvBtn" class="btn btn-secondary btn-xs" type="button">Export CSV</button>
+          <label class="btn btn-secondary btn-xs file-btn">
+            Import CSV
+            <input id="importCsvInput" type="file" accept=".csv" hidden />
+          </label>
+          <button id="clearLogBtn" class="btn btn-danger btn-xs" type="button">Clear Ledger</button>
+        </div>
+      </div>
+
+      <div id="trackerSummary" class="past-summary-grid"></div>
+
+      <div id="trackerCalibrationWrap" class="past-league-panel" style="display:none;">
+        <button id="toggleLedgerCalBtn" class="past-league-toggle" type="button" aria-expanded="false">
+          <span id="ledgerCalToggleText">Model Calibration &amp; Brier Score Breakdown</span>
+          <span id="ledgerCalChevron" class="group-chevron">&#9656;</span>
+        </button>
+        <div id="trackerCalibration" class="ledger-cal-body" style="display:none;"></div>
+      </div>
+
+      <div class="past-filters-bar ledger-filters-bar">
+        <div class="past-filter-group">
+          <span class="slicer-label-inline">Mode</span>
+          <div class="league-pills" id="ledgerModeSlicer">
+            <button class="pill-btn active" data-ledgermode="all" type="button">All</button>
+            <button class="pill-btn" data-ledgermode="pre" type="button">Pre-Match</button>
+            <button class="pill-btn" data-ledgermode="live" type="button">In-Play</button>
+          </div>
+        </div>
+        <span class="primary-slicer-sep" aria-hidden="true"></span>
+        <div class="past-filter-group">
+          <span class="slicer-label-inline">Status</span>
+          <div class="league-pills" id="ledgerFilterSlicer">
+            <button class="pill-btn active" data-ledgerfilter="all" type="button">All</button>
+            <button class="pill-btn" data-ledgerfilter="pending" type="button">Pending</button>
+            <button class="pill-btn" data-ledgerfilter="won" type="button">Won</button>
+            <button class="pill-btn" data-ledgerfilter="lost" type="button">Lost</button>
+            <button class="pill-btn" data-ledgerfilter="push" type="button">Push</button>
+            <button class="pill-btn" data-ledgerfilter="posev" type="button">+EV</button>
+          </div>
+        </div>
+        <div class="past-search-group">
+          <input id="ledgerSearch" class="fixture-search" type="text" placeholder="Search match or market..." />
+        </div>
+      </div>
+
+      <div id="trackerCards" class="tracker-cards-list"></div>
+
+      <div class="table-wrap tracker-desktop-table">
+        <table class="data-table ledger-table">
           <thead>
             <tr>
               <th>Date</th>
               <th>Match</th>
               <th>Market / Side</th>
               <th>Exp (&lambda;)</th>
-              <th>Prob (%)</th>
+              <th>Prob</th>
               <th>Odds</th>
               <th>EV%</th>
               <th>Stake</th>
               <th>Result</th>
               <th>PnL</th>
-              <th>Action</th>
+              <th></th>
             </tr>
           </thead>
           <tbody id="trackerBody"></tbody>
@@ -502,8 +809,253 @@
     </footer>
   </div>
 
-  <script src="model.js"></script>
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <!-- Sticky Thumb-Friendly Mobile Bottom Navigation -->
+  <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+    <button class="mnav-btn active" data-nav="fixtures" type="button">
+      <span class="mnav-icon">☰</span>
+      <span>Fixtures</span>
+    </button>
+    <button class="mnav-btn" data-nav="output" type="button">
+      <span class="mnav-icon">◎</span>
+      <span>Output</span>
+    </button>
+    <button class="mnav-btn mnav-live" data-nav="live" type="button">
+      <span class="mnav-icon">●</span>
+      <span>Live</span>
+    </button>
+    <button class="mnav-btn" data-nav="value" type="button">
+      <span class="mnav-icon">+EV</span>
+      <span>Value</span>
+    </button>
+    <button class="mnav-btn" data-nav="stats" type="button">
+      <span class="mnav-icon">✎</span>
+      <span>Stats</span>
+    </button>
+    <button class="mnav-btn" data-nav="past" type="button">
+      <span class="mnav-icon">&#10003;</span>
+      <span>Backtest <em id="mobilePastCountBadge" class="mnav-count" style="display:none;">0</em></span>
+    </button>
+    <button class="mnav-btn" data-nav="log" type="button">
+      <span class="mnav-icon">☰</span>
+      <span>Ledger <em id="mobileLogCountBadge" class="mnav-count" style="display:none;">0</em></span>
+    </button>
+  </nav>
+
+  <!-- Select Leagues Modal (2-column checklist with match counts) -->
+  <div id="leagueModalBackdrop" class="league-modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="leagueModalTitle">
+    <div class="league-modal-card">
+      <div class="league-modal-header">
+        <div>
+          <h3 id="leagueModalTitle">Select Leagues</h3>
+          <span class="hint">Click checkbox: Show &rarr; Hide &rarr; Reset (or use Select All / Clear)</span>
+        </div>
+        <button id="closeLeagueModalBtn" class="btn btn-secondary btn-xs" type="button">Done</button>
+      </div>
+      <div class="league-modal-toolbar">
+        <button id="leagueSelectAllBtn" class="btn btn-secondary btn-xs" type="button">Select All</button>
+        <button id="leagueClearAllBtn" class="btn btn-secondary btn-xs" type="button">Clear All</button>
+        <button id="leagueTop5Btn" class="btn btn-secondary btn-xs" type="button">Top 5 + UCL</button>
+        <button id="leagueCupsBtn" class="btn btn-secondary btn-xs" type="button">Top 5 + Cups</button>
+        <button id="leagueUefaBtn" class="btn btn-secondary btn-xs" type="button">UEFA</button>
+      </div>
+      <div id="leagueModalGrid" class="league-modal-grid"></div>
+    </div>
+  </div>
+
+  <!-- Settings Drawer -->
+  <div id="settingsDrawerBackdrop" class="settings-backdrop" style="display:none;" aria-hidden="true"></div>
+  <aside id="settingsDrawer" class="settings-drawer" role="dialog" aria-modal="true" aria-labelledby="settingsDrawerTitle" style="display:none;">
+    <div class="settings-drawer-header">
+      <div>
+        <h3 id="settingsDrawerTitle">Settings</h3>
+        <span class="hint">Model defaults, odds &amp; data safety</span>
+      </div>
+      <button id="closeSettingsBtn" class="btn btn-secondary btn-xs" type="button" aria-label="Close Settings">&times;</button>
+    </div>
+    <div class="settings-drawer-body">
+      <div class="settings-group">
+        <div class="settings-group-title">API-First Schedule &amp; Smart Paste</div>
+        <label class="field">
+          <span>Apps Script Web App URL (/exec)</span>
+          <input id="settingsApiUrl" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
+        </label>
+        <div id="settingsApiStatus" class="db-meta-strip">API: Not configured (using bundled V79 schedule)</div>
+        <div class="settings-actions-row">
+          <button id="settingsSaveApiBtn" class="btn btn-primary btn-xs" type="button" title="Save URL and sync with Google Sheets (0 API quota)">Save &amp; Sheet Sync</button>
+          <button id="settingsPingApiBtn" class="btn btn-secondary btn-xs" type="button" title="Check Apps Script connection and API key status">Health Check</button>
+          <button id="settingsForceApiBtn" class="btn btn-secondary btn-xs" type="button" title="Fetch fresh fixtures from external APIs into Google Sheets">&#9889; Force API Sync</button>
+          <button id="settingsResetApiBtn" class="btn btn-danger btn-xs" type="button" title="Clear old Fixtures_Schedule rows and fetch fresh API fixtures">Reset &amp; Sync Fresh</button>
+          <button id="settingsClearApiCacheBtn" class="btn btn-secondary btn-xs" type="button">Clear Local Cache</button>
+        </div>
+        <label class="field" style="margin-top:4px;">
+          <span>Smart Paste (Non-API Leagues / Cups)</span>
+          <textarea id="settingsSmartPaste" class="smart-paste-area" rows="3" placeholder="26/12 22:00 | Premier League | Arsenal vs Chelsea&#10;27/12 02:45 | Serie A | Inter Milan vs Lazio"></textarea>
+        </label>
+        <div class="settings-actions-row">
+          <div class="settings-actions-row" style="margin-bottom:6px;"><button id="copyPasteTemplateBtn" class="btn btn-secondary btn-xs" type="button" title="Copy Smart Paste format example">Copy Template</button><button id="pasteClipboardBtn" class="btn btn-secondary btn-xs" type="button" title="Paste fixtures from clipboard">Paste Clipboard</button></div>
+          <button id="settingsPushManualBtn" class="btn btn-secondary btn-xs" type="button">&#10024; Smart Paste &rarr; Push Sheet</button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">Betting &amp; Display</div>
+        <label class="field">
+          <span>Odds Format</span>
+          <select id="settingsOddsFormat">
+            <option value="hk">HK (0.92)</option>
+            <option value="decimal">Decimal (1.92)</option>
+            <option value="malay">Malay (0.92 / -0.85)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Default Bet Amount (THB)</span>
+          <input id="settingsBankroll" type="number" step="50" min="1" value="300" />
+        </label>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">Statistical Model</div>
+        <label class="field">
+          <span>Expected Lambda (&lambda;) Formula</span>
+          <select id="settingsBlendMode">
+            <option value="blend">Balanced 50/50 (Recommended)</option>
+            <option value="multiplicative">Multiplicative (League-Adjusted)</option>
+            <option value="simple">Simple Average (For/Against)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Distribution Model</span>
+          <select id="settingsDistMode">
+            <option value="negbin">Negative Binomial (Overdispersed)</option>
+            <option value="poisson">Poisson Distribution</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Variance / Mean Ratio</span>
+          <input id="settingsVarMultiplier" type="number" step="0.05" min="1.00" max="2.50" value="1.20" />
+        </label>
+        <label class="field">
+          <span>Recent Form Weight (Last 5–6)</span>
+          <select id="settingsRecentWeight">
+            <option value="0">0% (Season Split Only)</option>
+            <option value="0.25">25% Recent / 75% Season</option>
+            <option value="0.35" selected>35% Recent / 65% Season</option>
+            <option value="0.50">50% Recent / 50% Season</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>First Half Share (1H %)</span>
+          <input id="settingsFhShare" type="number" step="1" min="30" max="65" value="46" />
+        </label>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">Database &amp; Local Overrides</div>
+        <div id="settingsDbMeta" class="db-meta-strip">DB: 2026-12-21 &middot; Overrides: 0</div>
+        <button id="toggleDbEditorBtn" class="btn btn-secondary btn-xs" type="button">Edit Team / League Stats &#9656;</button>
+        <div id="dbEditorBox" class="db-editor-box" style="display:none;">
+          <label class="field">
+            <span>League</span>
+            <select id="dbEditLeague"></select>
+          </label>
+          <div class="two-col">
+            <label class="field">
+              <span>Lg Home Avg</span>
+              <input id="dbEditLgHome" type="number" step="0.05" min="1" max="15" />
+            </label>
+            <label class="field">
+              <span>Lg Away Avg</span>
+              <input id="dbEditLgAway" type="number" step="0.05" min="1" max="15" />
+            </label>
+          </div>
+          <div class="settings-actions-row">
+            <button id="dbSaveLeagueBtn" class="btn btn-secondary btn-xs" type="button">Save League Avg</button>
+          </div>
+          <label class="field">
+            <span>Team</span>
+            <select id="dbEditTeam"></select>
+          </label>
+          <div class="two-col">
+            <label class="field">
+              <span>Home For</span>
+              <input id="dbEditHomeFor" type="number" step="0.05" min="0" max="20" />
+            </label>
+            <label class="field">
+              <span>Home Against</span>
+              <input id="dbEditHomeAgn" type="number" step="0.05" min="0" max="20" />
+            </label>
+          </div>
+          <div class="two-col">
+            <label class="field">
+              <span>Away For</span>
+              <input id="dbEditAwayFor" type="number" step="0.05" min="0" max="20" />
+            </label>
+            <label class="field">
+              <span>Away Against</span>
+              <input id="dbEditAwayAgn" type="number" step="0.05" min="0" max="20" />
+            </label>
+          </div>
+          <div class="two-col">
+            <label class="field">
+              <span>Last 5–6 For</span>
+              <input id="dbEditRecFor" type="number" step="0.05" min="0" max="20" placeholder="Optional" />
+            </label>
+            <label class="field">
+              <span>Last 5–6 Against</span>
+              <input id="dbEditRecAgn" type="number" step="0.05" min="0" max="20" placeholder="Optional" />
+            </label>
+          </div>
+          <label class="db-check-row">
+            <input id="dbEditVerified" type="checkbox" />
+            <span>Mark Verified (clear * / EST for Signal 70)</span>
+          </label>
+          <div class="settings-actions-row">
+            <button id="dbSaveTeamBtn" class="btn btn-primary btn-xs" type="button">Save Team</button>
+            <button id="dbResetOverridesBtn" class="btn btn-danger btn-xs" type="button">Clear Overrides</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">Full Backup &amp; Safety</div>
+        <div class="settings-actions-row">
+          <button id="settingsExportJsonBtn" class="btn btn-primary btn-xs" type="button">Full Backup (.json)</button>
+          <label class="btn btn-secondary btn-xs file-btn">
+            Restore (.json)
+            <input id="settingsImportJsonInput" type="file" accept=".json,application/json" hidden />
+          </label>
+        </div>
+        <div class="settings-actions-row">
+          <button id="settingsExportCsvBtn" class="btn btn-secondary btn-xs" type="button">Export Ledger CSV</button>
+          <label class="btn btn-secondary btn-xs file-btn">
+            Import Ledger CSV
+            <input id="settingsImportCsvInput" type="file" accept=".csv" hidden />
+          </label>
+        </div>
+        <div class="settings-actions-row">
+          <button id="settingsResetPrefsBtn" class="btn btn-secondary btn-xs" type="button">Reset Defaults</button>
+          <button id="settingsClearLogBtn" class="btn btn-danger btn-xs" type="button">Clear Ledger</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Version & Patch Log Modal -->
+  <div id="patchNotesBackdrop" class="league-modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="patchNotesTitle">
+    <div class="league-modal-card patch-modal-card">
+      <div class="league-modal-header">
+        <div>
+          <h3 id="patchNotesTitle">Corner Analytics &mdash; Version &amp; Patch Log</h3>
+          <span class="hint" id="patchNotesSub">Current build: v85.21 (Clean League Labels &middot; Isolated Sheet-Tab Bugfix &middot; Sheet-Only Smart Sync)</span>
+        </div>
+        <button id="closePatchNotesBtn" class="btn btn-secondary btn-xs" type="button" aria-label="Close Patch Notes">Close</button>
+      </div>
+      <div id="patchNotesList" class="patch-notes-list"></div>
+    </div>
+  </div>
+
+  <script src="model.js?v=85.21"></script>
+  <script src="data.js?v=85.21"></script>
+  <script src="app.js?v=85.21"></script>
 </body>
 </html>

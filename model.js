@@ -1,25 +1,34 @@
 /**
- * CornerEdge Statistical Engine
- * Pure functions for expected corner estimation, Poisson / Negative Binomial
- * distributions, joint corner handicap probabilities, odds conversion, and EV/Kelly sizing.
+ * Corner Analytics Statistical Engine (v85.21)
+ * Pure functions for expected corner estimation (with venue + recent form blending),
+ * Poisson / Negative Binomial distributions, Fair Half-Line solver,
+ * injury-time & Bayesian-tempo In-Play estimation, odds conversion, and EV evaluation.
  */
 (function (global) {
   "use strict";
 
   const MAX_K = 40;
 
-  /**
-   * Estimate expected corners (lambda) for home and away teams.
-   * @param {Object} params
-   * @returns {{ homeLambda: number, awayLambda: number, totalLambda: number }}
-   */
+  function blendStat(baseVal, recentVal, weight) {
+    const base = Math.max(0, Number(baseVal) || 0);
+    if (recentVal === null || recentVal === undefined || recentVal === "") return base;
+    const rec = Number(recentVal);
+    const w = Math.min(0.8, Math.max(0, Number(weight) || 0));
+    if (w > 0 && Number.isFinite(rec) && rec >= 0) {
+      return (1 - w) * base + w * rec;
+    }
+    return base;
+  }
+
   function estimateExpectedCorners(params) {
     const lgHome = Math.max(0.5, Number(params.lgHomeAvg) || 5.5);
     const lgAway = Math.max(0.5, Number(params.lgAwayAvg) || 4.5);
-    const hFor = Math.max(0, Number(params.homeFor) || 0);
-    const hAgn = Math.max(0, Number(params.homeAgainst) || 0);
-    const aFor = Math.max(0, Number(params.awayFor) || 0);
-    const aAgn = Math.max(0, Number(params.awayAgainst) || 0);
+    const rw = Math.min(0.8, Math.max(0, Number(params.recentWeight) || 0));
+
+    const hFor = blendStat(params.homeFor, params.homeRecentFor, rw);
+    const hAgn = blendStat(params.homeAgainst, params.homeRecentAgainst, rw);
+    const aFor = blendStat(params.awayFor, params.awayRecentFor, rw);
+    const aAgn = blendStat(params.awayAgainst, params.awayRecentAgainst, rw);
 
     const hMult = (hFor * aAgn) / lgHome;
     const aMult = (aFor * hAgn) / lgAway;
@@ -36,7 +45,6 @@
       baseHome = hSimple;
       baseAway = aSimple;
     } else {
-      // Balanced 50/50 blend reduces extreme outliers on mismatch fixtures
       baseHome = 0.5 * hMult + 0.5 * hSimple;
       baseAway = 0.5 * aMult + 0.5 * aSimple;
     }
@@ -54,9 +62,6 @@
     };
   }
 
-  /**
-   * Generate Poisson PMF array [P(0), P(1), ..., P(maxK)].
-   */
   function poissonPMF(lambda, maxK = MAX_K) {
     const lam = Math.max(0.0001, lambda);
     const pmf = new Array(maxK + 1).fill(0);
@@ -67,17 +72,12 @@
     return pmf;
   }
 
-  /**
-   * Generate Negative Binomial PMF parameterized by mean (mu) and variance/mean ratio.
-   * When varMultiplier <= 1.0, smoothly falls back to Poisson.
-   */
   function negBinPMF(mu, varMultiplier = 1.2, maxK = MAX_K) {
     const mean = Math.max(0.0001, mu);
     if (varMultiplier <= 1.001) {
       return poissonPMF(mean, maxK);
     }
 
-    // Variance = mean * varMultiplier = mean + mean^2 / r  =>  r = mean / (varMultiplier - 1)
     const r = mean / (varMultiplier - 1);
     const p = r / (r + mean);
     const q = 1 - p;
@@ -90,42 +90,16 @@
     return pmf;
   }
 
-  /**
-   * Return PMF array for selected distribution mode.
-   */
-  function getPMF(mean, distMode, varMultiplier, maxK = MAX_K) {
-    if (distMode === "negbin") {
-      return negBinPMF(mean, varMultiplier, maxK);
+  function getTotalPMF(homeMean, awayMean, distMode, varMultiplier, maxK = MAX_K) {
+    const totalMean = Math.max(0.0001, (Number(homeMean) || 0) + (Number(awayMean) || 0));
+    if (distMode !== "negbin" || (Number(varMultiplier) || 1) <= 1.001) {
+      return poissonPMF(totalMean, maxK);
     }
-    return poissonPMF(mean, maxK);
+    const rawVm = Math.max(1.0, Number(varMultiplier) || 1.2);
+    const corrTotalVm = Math.max(1.02, 1 + (rawVm - 1) * 0.55);
+    return negBinPMF(totalMean, corrTotalVm, maxK);
   }
 
-  /**
-   * Convolve two independent PMFs to get the PMF of X + Y.
-   */
-  function convolvePMF(pmfA, pmfB, maxK = MAX_K) {
-    const combined = new Array(maxK + 1).fill(0);
-    for (let a = 0; a < pmfA.length; a++) {
-      for (let b = 0; b < pmfB.length; b++) {
-        const s = a + b;
-        if (s <= maxK) {
-          combined[s] += pmfA[a] * pmfB[b];
-        }
-      }
-    }
-    const total = combined.reduce((acc, v) => acc + v, 0);
-    if (total > 0 && Math.abs(total - 1) > 1e-9) {
-      for (let i = 0; i < combined.length; i++) {
-        combined[i] /= total;
-      }
-    }
-    return combined;
-  }
-
-  /**
-   * Calculate Over / Push / Under probabilities for a given PMF and line.
-   * Supports half lines (e.g. 9.5) and whole lines (e.g. 9.0 or 10.0).
-   */
   function lineProbabilities(pmf, line) {
     let pUnder = 0;
     let pPush = 0;
@@ -144,7 +118,6 @@
       }
     }
 
-    // Clamp floating residual beyond MAX_K into Over
     const total = pUnder + pPush + pOver;
     if (total < 1) {
       pOver += 1 - total;
@@ -152,36 +125,23 @@
     return { pOver, pPush, pUnder };
   }
 
-  /**
-   * Calculate Corner Handicap probabilities P(Home - Away + hdp > 0).
-   * Example: hdp = -3.5 means Home -3.5 (Home wins if Home - Away > 3.5).
-   */
-  function handicapProbabilities(homePMF, awayPMF, hdp) {
-    let pHomeCover = 0;
-    let pPush = 0;
-    let pAwayCover = 0;
-
-    for (let h = 0; h < homePMF.length; h++) {
-      for (let a = 0; a < awayPMF.length; a++) {
-        const prob = homePMF[h] * awayPMF[a];
-        const diff = h - a + hdp;
-        if (diff > 1e-9) pHomeCover += prob;
-        else if (Math.abs(diff) <= 1e-9) pPush += prob;
-        else pAwayCover += prob;
+  function fairHalfLine(pmf) {
+    let bestLine = 9.5;
+    let bestDiff = Infinity;
+    let bestOver = 0.5;
+    for (let k = 4; k <= 16; k++) {
+      const cand = k + 0.5;
+      const { pOver } = lineProbabilities(pmf, cand);
+      const diff = Math.abs(pOver - 0.5);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestLine = cand;
+        bestOver = pOver;
       }
     }
-    const total = pHomeCover + pPush + pAwayCover;
-    if (total > 0 && Math.abs(total - 1) > 1e-9) {
-      pHomeCover /= total;
-      pPush /= total;
-      pAwayCover /= total;
-    }
-    return { pHomeCover, pPush, pAwayCover };
+    return { line: bestLine, pOver: bestOver };
   }
 
-  /**
-   * Compute interquartile range (25th to 75th percentile) from PMF.
-   */
   function centralRange(pmf) {
     let cum = 0;
     let q25 = 0;
@@ -201,20 +161,12 @@
     return { q25, q75 };
   }
 
-  /**
-   * Convert Decimal, HK, or Malay odds to Decimal odds.
-   * Returns null if invalid.
-   */
   function toDecimalOdds(rawOdds, format) {
     const val = Number(rawOdds);
     if (!Number.isFinite(val)) return null;
 
-    if (format === "decimal") {
-      return val > 1.0 ? val : null;
-    }
-    if (format === "hk") {
-      return val > 0 ? 1 + val : null;
-    }
+    if (format === "decimal") return val > 1.0 ? val : null;
+    if (format === "hk") return val > 0 ? 1 + val : null;
     if (format === "malay") {
       if (val === 0 || val > 1 || val < -1) return null;
       return val > 0 ? 1 + val : 1 + 1 / Math.abs(val);
@@ -222,201 +174,172 @@
     return null;
   }
 
-  /**
-   * Calculate Implied Probability, EV%, Edge%, and Quarter-Kelly Stake.
-   * Handles push probability cleanly for whole lines:
-   * EV = pWin * (d - 1) - pLose
-   */
-  function evaluateBet(pWin, pPush, decimalOdds, bankroll) {
-    if (!decimalOdds || decimalOdds <= 1) {
-      return null;
-    }
+  function evaluateBet(pWin, pPush, decimalOdds) {
+    if (!decimalOdds || decimalOdds <= 1) return null;
     const pLose = Math.max(0, 1 - pWin - pPush);
     const b = decimalOdds - 1;
-
-    // Effective win probability conditional on non-push for implied comparison
     const impliedProb = 1 / decimalOdds;
     const effectiveModelProb = pWin + pLose > 0 ? pWin / (pWin + pLose) : pWin;
-
-    const ev = pWin * b - pLose; // Expected profit per 1 unit staked
-    const evPercent = ev * 100;
-    const edgePercent = (effectiveModelProb - impliedProb) * 100;
-
-    // Full Kelly for binary outcome with push: f* = (pWin * b - pLose) / b (when > 0)
-    const fullKelly = ev > 0 ? ev / b : 0;
-    const quarterKelly = Math.min(0.05, fullKelly * 0.25); // Safe cap at 5% bankroll
-    const stake = Math.max(0, (Number(bankroll) || 0) * quarterKelly);
+    const ev = pWin * b - pLose;
 
     return {
       decimalOdds,
       impliedProb,
       effectiveModelProb,
-      evPercent,
-      edgePercent,
-      fullKellyPercent: fullKelly * 100,
-      quarterKellyPercent: quarterKelly * 100,
-      recommendedStake: stake,
+      evPercent: ev * 100,
+      edgePercent: (effectiveModelProb - impliedProb) * 100,
     };
   }
 
-
-  /**
-   * Shift a PMF right by `offset` already-occurred corners:
-   * P(Total = k) = P(Remaining = k - offset) for k >= offset, else 0.
-   */
   function shiftPMF(remPMF, offset) {
     const c = Math.max(0, Math.round(Number(offset) || 0));
     if (c === 0) return remPMF.slice();
-    const maxLen = Math.max(remPMF.length, c + remPMF.length);
-    const out = new Array(maxLen).fill(0);
+    const out = new Array(c + remPMF.length).fill(0);
     for (let r = 0; r < remPMF.length; r++) {
       out[c + r] = remPMF[r];
     }
     return out;
   }
 
-  /**
-   * Estimate remaining corner expectations for Live (In-Play) analysis (FT or 1H).
-   * Accounts for 1H/2H corner share, current score vs corner favorite (FAV), and optional red card / manual override.
-   */
   function estimateInPlayCorners(params) {
     const homePre = Math.max(0.05, Number(params.homeLambda) || 5.0);
     const awayPre = Math.max(0.05, Number(params.awayLambda) || 4.5);
     const fhShare = Math.min(0.65, Math.max(0.3, Number(params.fhShare) || 0.46));
     const shShare = 1 - fhShare;
-    const scope = params.scope === "fh" ? "fh" : "ft"; // "ft" (90m) or "fh" (45m)
+    const scope = params.scope === "fh" ? "fh" : "ft";
+    const maxMin = scope === "fh" ? 45 : 90;
     const minRaw = Number(params.minute);
-    const minute = Number.isFinite(minRaw) ? Math.min(90, Math.max(0, minRaw)) : 55;
-    const curCorners = Math.max(0, Math.round(Number(params.currentCorners) || 0));
+    const minute = Number.isFinite(minRaw) ? Math.min(maxMin, Math.max(0, minRaw)) : (scope === "fh" ? 25 : 55);
+    const hCorners = Math.max(0, Math.round(Number(params.homeCorners) || 0));
+    const aCorners = Math.max(0, Math.round(Number(params.awayCorners) || 0));
+    const curCorners = hCorners + aCorners;
     const hGoals = Math.max(0, Math.round(Number(params.homeScore) || 0));
     const aGoals = Math.max(0, Math.round(Number(params.awayScore) || 0));
-    const favOverride = params.favMode || "auto"; // "auto" | "home" | "even" | "away"
-    const tempoAdj = Number(params.tempoAdj) || 0; // manual % tweak (-25 to +35)
+    const hRed = Math.min(2, Math.max(0, Math.round(Number(params.homeRedCards) || 0)));
+    const aRed = Math.min(2, Math.max(0, Math.round(Number(params.awayRedCards) || 0)));
 
-    // Determine remaining pre-match share
+    const INJ_1H = 2;
+    const INJ_2H = 5;
+    const EFF_1H = 45 + INJ_1H;
+    const EFF_2H = 45 + INJ_2H;
+
     let remShareHome = 0;
     let remShareAway = 0;
+    let elapsedShare = 0;
+
     if (scope === "fh") {
-      const rem1H = Math.max(0, (45 - Math.min(45, minute)) / 45);
+      const rem1H = minute >= 45 ? INJ_1H / EFF_1H : Math.max(0, (EFF_1H - minute) / EFF_1H);
       remShareHome = fhShare * rem1H;
       remShareAway = fhShare * rem1H;
+      elapsedShare = fhShare * (1 - rem1H);
+    } else if (minute < 45) {
+      const rem1H = Math.max(0, (EFF_1H - minute) / EFF_1H);
+      remShareHome = fhShare * rem1H + shShare;
+      remShareAway = fhShare * rem1H + shShare;
+      elapsedShare = fhShare * (1 - rem1H);
+    } else if (minute === 45) {
+      remShareHome = shShare;
+      remShareAway = shShare;
+      elapsedShare = fhShare;
     } else {
-      if (minute <= 45) {
-        const rem1H = (45 - minute) / 45;
-        remShareHome = fhShare * rem1H + shShare;
-        remShareAway = fhShare * rem1H + shShare;
-      } else {
-        const rem2H = Math.max(0, (90 - minute) / 45);
-        remShareHome = shShare * rem2H;
-        remShareAway = shShare * rem2H;
-      }
+      const rem2H = Math.max(INJ_2H / EFF_2H, (90 + INJ_2H - minute) / EFF_2H);
+      const lateBoost = minute > 70 ? 1 + 0.08 * Math.min(1, (minute - 70) / 20) : 1.0;
+      remShareHome = shShare * rem2H * lateBoost;
+      remShareAway = shShare * rem2H * lateBoost;
+      elapsedShare = fhShare + shShare * Math.min(1, (minute - 45) / EFF_2H);
     }
 
-    // Determine Favorite status
     let favSide = "even";
-    if (favOverride === "home" || favOverride === "away" || favOverride === "even") {
-      favSide = favOverride;
-    } else {
-      const diff = homePre - awayPre;
-      if (diff >= 1.25) favSide = "home";
-      else if (diff <= -1.25) favSide = "away";
-    }
+    const diff = homePre - awayPre;
+    if (diff >= 1.25) favSide = "home";
+    else if (diff <= -1.25) favSide = "away";
 
-    // Compute Game State multipliers for Home & Away based on Score + Minute + Fav
-    const goalDiff = hGoals - aGoals; // >0 Home leads, <0 Away leads
+    const timeUrgency = scope === "fh"
+      ? 0.35 + 0.30 * Math.min(1, Math.max(0, minute / 45))
+      : 0.55 + 0.65 * Math.min(1, Math.max(0, (minute - 15) / 60));
+    const scaleFactor = (baseF) => 1 + (baseF - 1) * timeUrgency;
+
+    const goalDiff = hGoals - aGoals;
     let hFactor = 1.0;
     let aFactor = 1.0;
-    let stateLabel = "Level Game · Normal Pace (1.00×)";
-    let stateTone = "neutral"; // "pos" | "neg" | "neutral"
 
     if (goalDiff === 0) {
-      if (minute >= 68 && scope === "ft") {
+      if (minute >= 68) {
         hFactor = favSide === "home" ? 1.12 : 1.06;
         aFactor = favSide === "away" ? 1.12 : 1.06;
-        stateLabel = "Late Draw Push · Urgency (+8%)";
-        stateTone = "pos";
-      } else {
-        stateLabel = "Scores Level · Standard Pace (1.00×)";
-        stateTone = "neutral";
       }
     } else if (Math.abs(goalDiff) === 1) {
-      const homeTrailing = goalDiff < 0;
-      if (homeTrailing) {
+      if (goalDiff < 0) {
         if (favSide === "home") {
-          hFactor = 1.26;
-          aFactor = 0.88;
-          stateLabel = "Home FAV Trailing by 1 · Heavy Pressure (+22%)";
-          stateTone = "pos";
+          hFactor = scaleFactor(1.26);
+          aFactor = scaleFactor(0.88);
         } else if (favSide === "away") {
-          hFactor = 1.10;
-          aFactor = 0.94;
-          stateLabel = "Underdog Home Trailing by 1 · Moderate Push (+4%)";
-          stateTone = "neutral";
+          hFactor = scaleFactor(1.10);
+          aFactor = scaleFactor(0.94);
         } else {
-          hFactor = 1.15;
-          aFactor = 0.92;
-          stateLabel = "Home Trailing by 1 · Chasing Equalizer (+6%)";
-          stateTone = "pos";
+          hFactor = scaleFactor(1.15);
+          aFactor = scaleFactor(0.92);
         }
       } else {
-        // Away trailing by 1
         if (favSide === "away") {
-          aFactor = 1.25;
-          hFactor = 0.88;
-          stateLabel = "Away FAV Trailing by 1 · Heavy Pressure (+21%)";
-          stateTone = "pos";
+          aFactor = scaleFactor(1.25);
+          hFactor = scaleFactor(0.88);
         } else if (favSide === "home") {
-          aFactor = 1.10;
-          hFactor = 0.93;
-          stateLabel = "Underdog Away Trailing by 1 · Counter/Push (+3%)";
-          stateTone = "neutral";
+          aFactor = scaleFactor(1.10);
+          hFactor = scaleFactor(0.93);
         } else {
-          aFactor = 1.14;
-          hFactor = 0.92;
-          stateLabel = "Away Trailing by 1 · Chasing Equalizer (+5%)";
-          stateTone = "pos";
+          aFactor = scaleFactor(1.14);
+          hFactor = scaleFactor(0.92);
         }
       }
+    } else if (goalDiff >= 2) {
+      hFactor = scaleFactor(0.80);
+      aFactor = favSide === "away" ? scaleFactor(1.10) : scaleFactor(0.92);
     } else {
-      // Margin >= 2 goals
-      const homeBigLead = goalDiff >= 2;
-      if (homeBigLead) {
-        hFactor = 0.80;
-        aFactor = favSide === "away" ? 1.10 : 0.92;
-        stateLabel = `Home Leading +${goalDiff} · Tempo Slowdown (-15%)`;
-        stateTone = "neg";
-      } else {
-        aFactor = 0.80;
-        hFactor = favSide === "home" ? 1.10 : 0.92;
-        stateLabel = `Away Leading +${Math.abs(goalDiff)} · Tempo Slowdown (-15%)`;
-        stateTone = "neg";
-      }
+      aFactor = scaleFactor(0.80);
+      hFactor = favSide === "home" ? scaleFactor(1.10) : scaleFactor(0.92);
     }
 
-    const manualMult = Math.max(0.5, 1 + tempoAdj / 100);
-    const baseRemHome = homePre * remShareHome;
-    const baseRemAway = awayPre * remShareAway;
+    const hRedOwnMult = hRed === 0 ? 1.0 : hRed === 1 ? 0.68 : 0.45;
+    const hRedOppMult = hRed === 0 ? 1.0 : hRed === 1 ? 1.22 : 1.38;
+    const aRedOwnMult = aRed === 0 ? 1.0 : aRed === 1 ? 0.68 : 0.45;
+    const aRedOppMult = aRed === 0 ? 1.0 : aRed === 1 ? 1.22 : 1.38;
 
-    const remHomeLambda = Math.max(0.01, baseRemHome * hFactor * manualMult);
-    const remAwayLambda = Math.max(0.01, baseRemAway * aFactor * manualMult);
+    hFactor = hFactor * hRedOwnMult * aRedOppMult;
+    aFactor = aFactor * aRedOwnMult * hRedOppMult;
+
+    const preTotal = Math.max(0.2, homePre + awayPre);
+    let bayesianTempoMult = 1.0;
+    if (minute >= 10 && elapsedShare > 0.08) {
+      const PRIOR_WEIGHT = 0.65;
+      const rawPosterior = (preTotal * PRIOR_WEIGHT + curCorners) / (preTotal * (PRIOR_WEIGHT + elapsedShare));
+      bayesianTempoMult = Math.min(1.25, Math.max(0.78, rawPosterior));
+    }
+
+    let splitCornerTiltHome = 1.0;
+    let splitCornerTiltAway = 1.0;
+    if (curCorners >= 3 && minute >= 15) {
+      const expHomeShare = homePre / preTotal;
+      const actHomeShare = hCorners / curCorners;
+      const shareDiff = actHomeShare - expHomeShare;
+      splitCornerTiltHome = Math.min(1.08, Math.max(0.92, 1 - shareDiff * 0.22));
+      splitCornerTiltAway = Math.min(1.08, Math.max(0.92, 1 + shareDiff * 0.22));
+    }
+
+    const remHomeLambda = Math.max(0.01, homePre * remShareHome * hFactor * bayesianTempoMult * splitCornerTiltHome);
+    const remAwayLambda = Math.max(0.01, awayPre * remShareAway * aFactor * bayesianTempoMult * splitCornerTiltAway);
     const remTotalLambda = remHomeLambda + remAwayLambda;
-    const baseRemTotal = Math.max(0.01, baseRemHome + baseRemAway);
-    const effectiveFactor = remTotalLambda / baseRemTotal;
 
     return {
-      scope,
       minute,
       currentCorners: curCorners,
       homeScore: hGoals,
       awayScore: aGoals,
-      favSide,
+      bayesianTempoMult,
       remHomeLambda,
       remAwayLambda,
       remTotalLambda,
       projFinalTotal: curCorners + remTotalLambda,
-      effectiveFactor,
-      stateLabel,
-      stateTone,
     };
   }
 
@@ -424,10 +347,9 @@
     estimateExpectedCorners,
     estimateInPlayCorners,
     shiftPMF,
-    getPMF,
-    convolvePMF,
+    getTotalPMF,
     lineProbabilities,
-    handicapProbabilities,
+    fairHalfLine,
     centralRange,
     toDecimalOdds,
     evaluateBet,
