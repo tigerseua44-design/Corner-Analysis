@@ -7,7 +7,7 @@
  * - Manual: Smart Paste / Push Sheet (manual_*, protected from API overwrite)
  */
 
-var VERSION = "v85.34";
+var VERSION = "v85.36";
 var TIMEZONE = "Asia/Bangkok";
 var SHEET_FIXTURES = "Fixtures_Schedule";
 var SHEET_MATCHLOG = "MatchLog";
@@ -16,6 +16,7 @@ var PROP_FD_KEY = "FOOTBALL_DATA_API_KEY";
 var PROP_APIFB_KEY = "API_FOOTBALL_KEY";
 var PROP_LAST_SYNC = "LAST_API_SYNC_MS";
 var PROP_DELETED_PAST = "DELETED_PAST_IDS_V1";
+var PROP_APIFB_QUOTA = "API_FOOTBALL_QUOTA_JSON";
 var SMART_SYNC_COOLDOWN_MS = 3 * 60 * 1000; // 3 minutes cooldown to protect API quota
 
 // 10 Core Automated Leagues (football-data.org)
@@ -675,6 +676,7 @@ function fetchApiFootballFixtures_(lookaheadDays) {
         headers: { "x-apisports-key": apiKey },
         muteHttpExceptions: true
       });
+      captureApiFootballQuotaFromResponse_(res);
       if (res.getResponseCode() !== 200) {
         Logger.log("API-Football HTTP " + res.getResponseCode() + " for " + dateStr);
         continue;
@@ -822,6 +824,9 @@ function handleActionRequest_(action, days, force, manualFixtures, extraBody) {
   }
   if (act === "autoFillCorners") {
     return withSheetWriteLock_(function () {
+      if (Array.isArray(manualFixtures) && manualFixtures.length > 0) {
+        pushPastBacktestToSheet(manualFixtures);
+      }
       return autoFillPendingCornersFromApiFootball_(Number(bodyObj.maxMatches) || 6);
     });
   }
@@ -905,7 +910,58 @@ function doPost(e) {
   }
 }
 
+function captureApiFootballQuotaFromResponse_(res) {
+  try {
+    if (!res || typeof res.getAllHeaders !== "function") return null;
+    var headers = res.getAllHeaders() || {};
+    var rem = null;
+    var lim = null;
+    for (var k in headers) {
+      if (!Object.prototype.hasOwnProperty.call(headers, k)) continue;
+      var lk = String(k || "").toLowerCase();
+      if (lk === "x-ratelimit-requests-remaining" || lk === "x-ratelimit-remaining") {
+        rem = Number(headers[k]);
+      } else if (lk === "x-ratelimit-requests-limit" || lk === "x-ratelimit-limit") {
+        lim = Number(headers[k]);
+      }
+    }
+    if (rem !== null && isFinite(rem)) {
+      var snap = {
+        remaining: Math.max(0, Math.round(rem)),
+        limit: (lim !== null && isFinite(lim) && lim > 0) ? Math.round(lim) : 100,
+        updatedAtMs: Date.now()
+      };
+      PropertiesService.getScriptProperties().setProperty(PROP_APIFB_QUOTA, JSON.stringify(snap));
+      return snap;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function getSavedApiFootballQuota_() {
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty(PROP_APIFB_QUOTA);
+    if (!raw) return null;
+    var parsed = JSON.parse(raw);
+    if (parsed && isFinite(Number(parsed.remaining))) {
+      var lim = Number(parsed.limit) > 0 ? Math.round(Number(parsed.limit)) : 100;
+      var updMs = Number(parsed.updatedAtMs || 0);
+      var savedUtc = updMs > 0 ? new Date(updMs).toISOString().slice(0, 10) : "";
+      var todayUtc = new Date().toISOString().slice(0, 10);
+      if (savedUtc && savedUtc < todayUtc) {
+        return { remaining: lim, limit: lim, updatedAtMs: Date.now(), rolledOver: true };
+      }
+      return parsed;
+    }
+  } catch (e) {}
+  return null;
+}
+
 function jsonResponse_(obj, callback) {
+  if (obj && typeof obj === "object" && obj.ok && obj.apiFootballQuota === undefined) {
+    var savedQuota = getSavedApiFootballQuota_();
+    if (savedQuota) obj.apiFootballQuota = savedQuota;
+  }
   var payload = JSON.stringify(obj);
   if (callback && /^[a-zA-Z_$][0-9a-zA-Z_$.]*$/.test(callback)) {
     return ContentService
@@ -1570,7 +1626,7 @@ function deletePastBacktestRows_(targetList) {
 }
 
 // ==============================================================================
-// v85.34 Auto-Fill Actual Corners for Pending Past_Backtest Rows (API-Football)
+// v85.36 Auto-Fill Actual Corners for Pending Past_Backtest Rows (API-Football)
 // ==============================================================================
 function autoFillPendingCornersFromApiFootball_(maxMatches) {
   var apiKey = getApiFootballKey_();
@@ -1609,8 +1665,11 @@ function autoFillPendingCornersFromApiFootball_(maxMatches) {
   dates = dates.slice(0, 2);
 
   var fixtureIdMap = {};
+  var nonFinishedFids = {};
+  var queriedDatesSet = {};
   for (var d = 0; d < dates.length; d++) {
     var dStr = dates[d];
+    queriedDatesSet[dStr] = true;
     var url = "https://v3.football.api-sports.io/fixtures?date=" + dStr + "&timezone=" + encodeURIComponent(TIMEZONE);
     try {
       var res = UrlFetchApp.fetch(url, {
@@ -1618,23 +1677,28 @@ function autoFillPendingCornersFromApiFootball_(maxMatches) {
         headers: { "x-apisports-key": apiKey },
         muteHttpExceptions: true
       });
+      captureApiFootballQuotaFromResponse_(res);
       if (res.getResponseCode() !== 200) continue;
       var json = JSON.parse(res.getContentText() || "{}");
       var list = json.response || [];
       for (var j = 0; j < list.length; j++) {
         var it = list[j];
+        var fidItem = it.fixture && it.fixture.id;
         var stShort = it.fixture && it.fixture.status ? String(it.fixture.status.short || "") : "";
-        if (stShort !== "FT" && stShort !== "AET" && stShort !== "PEN") continue;
+        if (stShort !== "FT" && stShort !== "AET" && stShort !== "PEN") {
+          if (fidItem) nonFinishedFids[String(fidItem)] = true;
+          continue;
+        }
         var hName = it.teams && it.teams.home ? String(it.teams.home.name || "") : "";
         var aName = it.teams && it.teams.away ? String(it.teams.away.name || "") : "";
-        var fid = it.fixture && it.fixture.id;
-        if (fid && hName && aName) {
-          fixtureIdMap[dStr + "|" + normTeamKey_(hName) + "|" + normTeamKey_(aName)] = fid;
+        if (fidItem && hName && aName) {
+          fixtureIdMap[dStr + "|" + normTeamKey_(hName) + "|" + normTeamKey_(aName)] = fidItem;
         }
       }
     } catch (e) {}
   }
 
+  var todayIct = Utilities.formatDate(new Date(), TIMEZONE, "yyyy-MM-dd");
   var checked = 0;
   var filled = 0;
   var updates = [];
@@ -1646,9 +1710,12 @@ function autoFillPendingCornersFromApiFootball_(maxMatches) {
     var lookupKey = dgKey + "|" + normTeamKey_(row.home) + "|" + normTeamKey_(row.away);
     var fid = fixtureIdMap[lookupKey];
     if (!fid && String(row.id || "").indexOf("apifb_") === 0) {
-      fid = String(row.id).replace("apifb_", "");
+      var candFid = String(row.id).replace("apifb_", "");
+      if (!nonFinishedFids[candFid] && !queriedDatesSet[dgKey] && dgKey < todayIct) {
+        fid = candFid;
+      }
     }
-    if (!fid) continue;
+    if (!fid || nonFinishedFids[String(fid)]) continue;
     checked++;
 
     try {
@@ -1658,27 +1725,35 @@ function autoFillPendingCornersFromApiFootball_(maxMatches) {
         headers: { "x-apisports-key": apiKey },
         muteHttpExceptions: true
       });
+      captureApiFootballQuotaFromResponse_(sRes);
       if (sRes.getResponseCode() !== 200) continue;
       var sJson = JSON.parse(sRes.getContentText() || "{}");
       var teamStats = sJson.response || [];
       if (teamStats.length < 2) continue;
 
       var totalCorners = 0;
-      var foundBoth = 0;
+      var foundSlots = 0;
+      var explicitNumericCount = 0;
       for (var t = 0; t < teamStats.length; t++) {
         var statsArr = teamStats[t].statistics || [];
         for (var k = 0; k < statsArr.length; k++) {
           if (String(statsArr[k].type || "").toLowerCase() === "corner kicks") {
-            var val = Number(statsArr[k].value);
-            if (isFinite(val)) {
-              totalCorners += val;
-              foundBoth++;
+            var rawVal = statsArr[k].value;
+            if (rawVal !== null && rawVal !== undefined && String(rawVal).trim() !== "") {
+              var numVal = Number(rawVal);
+              if (isFinite(numVal) && numVal >= 0) {
+                totalCorners += numVal;
+                foundSlots++;
+                explicitNumericCount++;
+              }
+            } else {
+              foundSlots++;
             }
             break;
           }
         }
       }
-      if (foundBoth >= 2) {
+      if (foundSlots >= 2 && explicitNumericCount >= 1) {
         updates.push({
           id: row.id,
           dateGroup: row.dateGroup,

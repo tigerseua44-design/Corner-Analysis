@@ -2,250 +2,32 @@
 
   const M = window.CornerModel;
   const D = window.CornerData || { LEAGUES: {}, UPCOMING_FIXTURES: [] };
-  const STORAGE_KEY = "corneredge_logs_v1";
-  const PAST_STORAGE_KEY = "corneredge_past_v1";
-  const PREFS_KEY = "corneredge_prefs_v1";
-  const LEAGUE_FILTER_KEY = "corneredge_active_leagues_v1";
-  const LEAGUE_EXCLUDE_KEY = "corneredge_excluded_leagues_v1";
-  const EV_MODE_KEY = "corneredge_ev_mode_v1";
-  const COTW_KEY = "corneredge_cotw_prefs_v1";
-  const PAGE_TAB_KEY = "corneredge_active_page_v1";
-  const DB_OVERRIDE_KEY = "corneredge_db_overrides_v1";
-  const BACKUP_META_KEY = "corneredge_last_backup_v1";
-  const API_URL_KEY = "corneredge_api_url_v1";
-  const API_CACHE_KEY = "corneredge_api_fixtures_v1";
-  const LAST_SYNC_MS_KEY = "corneredge_last_sync_ms_v1";
-  const LAST_API_SYNC_MS_KEY = "corneredge_last_api_sync_ms_v1";
-  const TOMBSTONE_LOGS_KEY = "corneredge_tombstone_logs_v1";
-  const DELTA_SYNC_META_KEY = "corneredge_delta_sync_meta_v1";
-  const TOMBSTONE_PAST_KEY = "corneredge_tombstone_past_v1";
-  const API_HEALTH_KEY = "corneredge_api_health_v1";
-  const AUTO_TUNE_STORAGE_KEY = "corneredge_past_autotune_v1";
-  const APP_VERSION = "v85.34";
-  const PATCH_LOG = [
-    {
-      version: "v85.34",
-      date: "2026-12-26",
-      tag: "Latest",
-      items: [
-        "<strong>06:00 ICT Daily Trigger + Auto-Fill Corners:</strong> Updated <code>setupDailyMorningTrigger()</code> in <code>Matchlog&amp;Past.gs</code> to run <code>dailyMorningRoutine()</code> at <code>06:00–06:59 ICT</code> (before the 07:00 ICT API-Football quota reset), syncing fixtures and auto-filling up to 6 pending finished matches while skipping any rows already filled manually."
-      ]
-    },
-    {
-      version: "v85.33",
-      date: "2026-12-26",
-      tag: "Automation &amp; Risk",
-      items: [
-        "<strong>Auto-Fill Actual Corners (Backtest):</strong> Added <code>&#9889; Auto-Fill Corners</code> button in Backtest and <code>autoFillCorners</code> action in <code>Matchlog&amp;Past.gs</code> to fetch finished corner totals from API-Football (capped safely per click) and auto-recalibrate <code>Auto-Tune</code>.",
-        "<strong>Bet Ledger Equity Curve, Max Drawdown &amp; Streaks:</strong> Added a lightweight SVG cumulative PnL chart with Max Drawdown and Win/Loss Streak indicators in <code>Bet Ledger</code>.",
-        "<strong>Apps Script Version Handshake:</strong> Automatically checks <code>Matchlog&amp;Past.gs</code> deployment version on sync/startup and displays a dismissible warning banner if the backend needs re-deploying."
-      ]
-    },
-    {
-      version: "v85.32",
-      date: "2026-12-26",
-      tag: "Hotfix",
-      items: [
-        "<strong>Fixed Critical <code>data.js</code> Syntax Bug (Missing Teams Root Cause):</strong> Repaired corrupted league headers across 12 leagues introduced in v85.30 so <code>window.CornerData</code> loads cleanly with all 29 leagues and 365 teams intact.",
-        "<strong>Dead Code Removal:</strong> Removed unused <code>formatLastUpdatedIct()</code> helper and legacy <code>#fixtureSearch</code> dead references from <code>app.js</code>."
-      ]
-    },
-    {
-      version: "v85.31",
-      date: "2026-12-26",
-      tag: "Cleanup",
-      items: [
-        "<strong>Team Data Recovery Guard:</strong> Protected <code>CornerData</code> team lists against stale/empty cache overwrites and added a safe fallback when <code>UPCOMING_FIXTURES</code> is empty.",
-        "<strong>Code Cleanup:</strong> Removed duplicate CSS declarations (<code>.cotw-panel</code>, <code>.pick-hot70</code>, unused <code>.past-lean-pass</code>) and redundant comment blocks."
-      ]
-    },
-    {
-      version: "v85.30",
-      date: "2026-12-26",
-      tag: "29 Leagues",
-      items: [
-        "<strong>Full 29-League Database Completion:</strong> Filled home/away venue splits and removed remaining <code>statsEstimated</code> / <code>againstEstimated</code> flags across all leagues in <code>data.js</code> so every competition can participate in Signal 70 &amp; Auto-Tune.",
-        "<strong>Preserves v85.29 &amp; v85.27 Features:</strong> Keeps refreshed 2026/27 figures, <code>Lean OVER / Lean UNDER</code> badges, Backtest <code>&times;</code> + <code>&#8634; Restore Hidden</code>, and <code>LockService</code>."
-      ]
-    },
-    {
-      version: "v85.29",
-      date: "2026-12-26",
-      tag: "Data Refresh",
-      items: [
-        "<strong>Expanded 2026/27 Data Refresh:</strong> Updated <code>A-League Men</code> (<code>5.78 / 4.17</code> league splits &amp; team corners), <code>Serie A</code> (<code>5.20 / 4.70</code>), <code>La Liga</code> (<code>5.60 / 4.40</code>), and <code>Championship</code> team corner averages in <code>data.js</code>.",
-        "<strong>Signal 70 Unlocks for A-League:</strong> Cleared <code>statsEstimated</code> flags on verified A-League Men team rows so matches with confirmed corner stats can qualify."
-      ]
-    },
-    {
-      version: "v85.28",
-      date: "2026-12-26",
-      tag: "Data Refresh",
-      items: [
-        "<strong>2026-27 Data Snapshot Refresh:</strong> Updated <code>LAST_UPDATED</code> to <code>2026-12-26</code> and refreshed verified Premier League, Bundesliga, and Ligue 1 corner averages in <code>data.js</code>.",
-        "<strong>Preserved Unverified Guardrails:</strong> Kept <code>statsEstimated</code> / <code>againstEstimated</code> markers intact on leagues without complete public corner-against splits (such as A-League Men and La Liga)."
-      ]
-    },
-    {
-      version: "v85.27",
-      date: "2026-12-26",
-      tag: "UI &amp; Signals",
-      items: [
-        "<strong>Full Over/Under Direction Predictions (Lean OVER / Lean UNDER):</strong> Replaced generic <code>Pass</code> labels on sub-58% matches with directional <code>Lean OVER</code> / <code>Lean UNDER</code> pills (dashed subtle border, soft mint/coral text, no <code>&ge;odds</code> target) so every fixture displays its model prediction while keeping <code>&ge;58%</code> Picks visually distinct.",
-        "<strong>Unified Filters, EV &amp; Backtest Grading:</strong> Updated <code>Hide Pass</code> to <code>Hide Lean</code>, unlocked <code>Over Only</code> / <code>Under Only</code> filters to cover all matches (combinable with <code>Hide Lean</code>), updated EV/Backtest tiers to <code>&lt;58% LEAN</code> &amp; <code>Lean Hit / Lean Miss</code>, and preserved backward compatibility with legacy <code>Pass</code> rows in Google Sheets."
-      ]
-    },
-    {
-      version: "v85.26",
-      date: "2026-12-26",
-      tag: "Backtest &amp; Sync",
-      items: [
-        "<strong>Backtest Hide/Delete (&times;) for All Matches &amp; 1-Click Restore:</strong> Enabled <code>&times;</code> on API Schedule and custom Backtest matches with cross-device <code>deletedPastIds</code> sync, instant Auto-Tune recalibration, 2-way <code>Past_Backtest</code> row deletion, and a contextual <code>&#8634; Restore Hidden</code> button.",
-        "<strong>Timestamp-Aware Backtest Sync &amp; Sheet Write Lock:</strong> Added <code>updatedAt</code> conflict resolution for <code>Actual Corners</code> edits across devices and <code>LockService</code> concurrency protection in <code>Matchlog&amp;Past.gs</code>.",
-        "<strong>Signal 70 Focus Stepper &amp; ICT Matchday Window:</strong> Upgraded Signal 70 <code>Focus</code> mode with <code>&#9664; 1 / N &#9654;</code> navigation, aligned API-Football 2-day fetches to <code>Asia/Bangkok</code> dates, and added A-League team aliases."
-      ]
-    },
-    {
-      version: "v85.25",
-      date: "2026-12-25",
-      tag: "UI &amp; Bugfix",
-      items: [
-        "<strong>Signal 70 Direction Theme (UNDER = Red / OVER = Emerald):</strong> Styled <code>.cotw-card--under</code> with coral-red left accent, subtle red card tint, and <code>▼ UNDER</code> pill, while <code>.cotw-card--over</code> uses emerald-teal with <code>▲ OVER</code>.",
-        "<strong>Fixed JS IIFE Syntax Regression:</strong> Removed stray closing brace from v85.24 that halted <code>app.js</code> initialization and hid fixtures.",
-        "<strong>A-League 2-Day Window &amp; Cross-Device Tombstones:</strong> Preserved 2-day API-Football lookahead and <code>deletedPastIds</code> / <code>deletedLogIds</code> forwarding in <code>Matchlog&amp;Past.gs</code>."
-      ]
-    },
-    {
-      version: "v85.15",
-      date: "2026-12-24",
-      tag: "UI &amp; Sync",
-      items: [ "<strong>Fixed Tab Switching &amp; Vertical Stacking Bug:</strong> Restored isolated sheet switching across <code>#secConfidentWeek</code>, <code>#secFixtures</code>, <code>main.main-grid</code>, <code>#secPast</code>, and <code>#secTracker</code> so <code>Analysis &amp; Fixtures</code>, <code>Backtest</code>, and <code>Bet Ledger</code> never stack on top of each other.", "<strong>Compact Separated Sheet Tabs:</strong> Slimmer top workspace bar with separated sheet-tab buttons and synchronized mobile navigation state.", "<strong>Safe 2-Way Sheet Sync Guard:</strong> Prevented full Smart Sync from clearing <code>Actual Corners</code> entered directly in Google Sheets (<code>Past_Backtest</code>) and added timestamp-aware <code>MatchLog</code> status sync."
-      ]
-    },
-    {
-      version: "v85.9",
-      date: "2026-12-24",
-      tag: "Update",
-      items: [ "<strong>Sheet-Only Smart Sync (0 API Quota):</strong> Normal Smart Sync performs 2-way sync directly with Google Sheets; use Shift+Click or Force API Sync for live API fetches.", "<strong>Daily 08:00 ICT Trigger &amp; 1-Request UTC Saver:</strong> Added setupDailyMorningTrigger() and reduced API-Football to 1 UTC matchday request.", "<strong>Unified Bet Ledger UI &amp; Sheet Theme:</strong> Upgraded Bet Ledger web UI and MatchLog Google Sheet theme to match peers."
-      ]
-    },
-    {
-      version: "v85.8",
-      date: "2026-12-24",
-      tag: "Feature",
-      items: [ "<strong>Backtest &amp; Bet Ledger UI:</strong> Renamed tabs and actions to <code>Backtest</code> and <code>Bet Ledger</code>, and shrank hidden <code>Signal 70</code> into a single slim bar.", "<strong>Smart Sync Last Updated Badge:</strong> Added persistent ICT timestamp badge next to <code>Smart Sync</code>.", "<strong>Bet Ledger &rarr; Google Sheets (MatchLog):</strong> Auto-pushes new bets, settled <code>Won/Lost/Push</code> status, and <code>PnL</code> to <code>MatchLog</code> with permanent <code>logId</code> deduplication.", "<strong>Backtest 2-Way Sheet Sync &amp; Team/League Auto-Tune:</strong> Pulls and pushes <code>Past_Backtest</code> records (header-aware) and uses Empirical Bayes Shrinkage to calibrate future League and Team projections."
-      ]
-    },
-    {
-      version: "v85.7",
-      date: "2026-12-24",
-      tag: "Hotfix",
-      items: [ "<strong>Critical JS Syntax Hotfix:</strong> Removed stray duplicate tail block in <code>app.js</code> that caused a startup <code>SyntaxError</code> and froze UI clicks in v85.6.", "<strong>Cache-Busting &amp; Resilient Local Cache:</strong> Added <code>?v=85.7</code> asset query tags in <code>index.html</code> and normalized cached <code>localStorage</code> fixtures on startup.", "<strong>Apps Script Key-Wipe Protection:</strong> Moved <code>syncAllApiFixtures</code> to top default Run target in <code>Matchlog&amp;Past.gs</code>, blocked empty <code>setFdApiKey()</code> overwrites, and retained 7 days of finished matches for <code>Past</code> grading."
-      ]
-    },
-    {
-      version: "v85.6",
-      date: "2026-12-24",
-      tag: "Smart Sync",
-      items: [ "<strong>Smart Sync UX &amp; Error Diagnostics:</strong> Added live button spinner, double-click lock, floating status toast across all tabs/mobile, auto-save URL from Settings input, and clear HTML/CORS login detection.", "<strong>Apps Script v85.6 Hardening:</strong> Fixed <code>TIMEZONE</code> references, locked Google Sheets plain-text cell formatting, added 3-minute <code>smartSync</code> cooldown, set API-Football to 2-day Free Plan window, and preserved recent finished matches for <code>Past</code> grading."
-      ]
-    },
-    {
-      version: "v85.5",
-      date: "2026-12-24",
-      tag: "29 Leagues",
-      items: [ "<strong>Full 29-League Coverage:</strong> Restored the final 6 European leagues (Pro League, Süper Lig, Swiss Super League, Eliteserien, Allsvenskan, Superliga) to <code>data.js</code>, <code>app.js</code>, and <code>Matchlog&amp;Past.gs</code>.", "<strong>Zero Extra Quota Cost:</strong> All 18 extra leagues/cups are filtered from the same 7-day date-based API-Football fetch (still 7 req/sync)."
-      ]
-    },
-    {
-      version: "v85.4",
-      date: "2026-12-24",
-      tag: "API-Football",
-      items: [ "<strong>API-Football Integration (12 Extra Leagues):</strong> Added <code>API_FOOTBALL_KEY</code> support in <code>Matchlog&amp;Past.gs</code> (7-day date-based fetch, ~7 req/sync) with priority deduplication (<code>manual &gt; fd &gt; apifb &gt; oldb</code>).", "<strong>Restored 12 Leagues &amp; Cups (23 Total):</strong> Restored UEL, UECL, FA Cup, EFL Cup, DFB-Pokal, Copa del Rey, Coppa Italia, Coupe de France, J1 League, A-League Men, Saudi Pro League, and Spain Segunda.", "<strong>Fixed 9.5 Baseline Preserved:</strong> Reference scan line remains strictly locked to <code>9.5</code>."
-      ]
-    },
-    {
-      version: "v85.3",
-      date: "2026-12-23",
-      tag: "Baseline",
-      items: [ "<strong>Fixed 9.5 Baseline:</strong> Locked reference scan line strictly to <code>9.5</code> and removed <code>8.5 / 10.0 / 10.5</code> switcher options.", "<strong>API-Only League List (11 Leagues):</strong> Removed non-API leagues and domestic cups from Database, Presets, and League Filter (kept 10 <code>football-data.org</code> leagues + <code>2. Bundesliga</code> via OpenLigaDB).", "<strong>Auto-Prune Saved League Filters:</strong> Automatically clears stale non-API league IDs from localStorage on startup."
-      ]
-    },
-    {
-      version: "v85.2",
-      date: "2026-12-23",
-      tag: "UI",
-      items: [ "<strong>Version Badge &amp; Patch Log Modal:</strong> Added clickable <code>v85.2 · Patch Notes</code> pill in the top bar with full release history and Esc-to-close support.", "<strong>Backup Metadata:</strong> Full Backup (.json) now records the active app version automatically."
-      ]
-    },
-    {
-      version: "v85.1",
-      date: "2026-12-23",
-      tag: "Hotfix",
-      items: [ "<strong>JS Syntax &amp; Startup Fix:</strong> Repaired regex escaping in <code>normTeamLookup</code> and <code>parseSmartPasteLines</code>, and moved API-First initialization out of the Stats Drawer close handler."
-      ]
-    },
-    {
-      version: "v85",
-      date: "2026-12-23",
-      tag: "API-First",
-      items: [ "<strong>API-First Schedule Sync:</strong> Integrated <code>football-data.org</code> (10 core leagues, <code>fd_*</code>) + <code>OpenLigaDB</code> (<code>oldb_*</code>) via Apps Script, removed ESPN 403, and added priority deduplication (<code>manual &gt; fd &gt; oldb</code>).", "<strong>Push-Aware Baseline (10.0):</strong> Added <code>10.0</code> scan line, <code>NL xx%</code> (No-Loss = Win + Push) badges, Push-aware Bet Value Check, and <code>PUSH</code> grading in Past.", "<strong>UI Cleanup:</strong> Removed <code>Search team...</code> from Fixtures and consolidated API URL, <code>Reset Sheet &amp; Sync Fresh</code>, and <code>Smart Paste</code> inside Settings."
-      ]
-    },
-    {
-      version: "v79",
-      date: "2026-12-21",
-      tag: "Core UI",
-      items: [ "<strong>Home/Away Splits &amp; Local DB Overrides:</strong> Calibrated Top 5 venue splits, added editable Team/League overrides, and Last 5–6 Recent Form blending.", "<strong>Fair Line &amp; Per-League Past Breakdown:</strong> Added 50/50 Fair Line badges, quick Scan Line switcher, collapsible League Accuracy/Bias cards, and Single-File Full Backup (.json)."
-      ]
-    },
-    {
-      version: "v77 – v78",
-      date: "2026-12-19",
-      tag: "Backtest",
-      items: [ "<strong>Past Model Accuracy Sheet:</strong> Dedicated backtest tab with 1-step actual corner grading, MAE/Bias metrics, and CSV export/import.", "<strong>Saudi Pro League:</strong> Added 18 teams tagged <code>EST</code> so they stay excluded from Signal 70 until verified."
-      ]
-    },
-    {
-      version: "v74 – v76",
-      date: "2026-12-16",
-      tag: "In-Play &amp; UI",
-      items: [ "<strong>1H In-Play Mode:</strong> Added <code>FT / 1H</code> scope switch inside In-Play State with stoppage-time effective minutes and Bayesian tempo.", "<strong>Minimalist Palette + Gold 70%+:</strong> Monochrome zinc theme with emerald/rose EV cues and gold highlights reserved strictly for 70%+ picks."
-      ]
-    }
-  ];
-
-  const LEAGUE_META_DISPLAY = {
-    epl: { flagClass: "flag-gb-eng", country: "England", label: "Premier League" },
-    championship: { flagClass: "flag-gb-eng", country: "England", label: "Championship" },
-    facup: { flagClass: "flag-gb-eng", country: "England", label: "FA Cup" },
-    eflcup: { flagClass: "flag-gb-eng", country: "England", label: "EFL Cup" },
-    bundesliga: { flagClass: "flag-de", country: "Germany", label: "Bundesliga" },
-    bundesliga2: { flagClass: "flag-de", country: "Germany", label: "2. Bundesliga" },
-    dfbpokal: { flagClass: "flag-de", country: "Germany", label: "DFB-Pokal" },
-    laliga: { flagClass: "flag-es", country: "Spain", label: "La Liga" },
-    segunda: { flagClass: "flag-es", country: "Spain", label: "Segunda" },
-    copadelrey: { flagClass: "flag-es", country: "Spain", label: "Copa del Rey" },
-    seriea: { flagClass: "flag-it", country: "Italy", label: "Serie A" },
-    coppaitalia: { flagClass: "flag-it", country: "Italy", label: "Coppa Italia" },
-    ligue1: { flagClass: "flag-fr", country: "France", label: "Ligue 1" },
-    coupedefrance: { flagClass: "flag-fr", country: "France", label: "Coupe de France" },
-    ucl: { flagClass: "flag-eu", country: "Europe", label: "UEFA Champions League" },
-    uel: { flagClass: "flag-eu", country: "Europe", label: "UEFA Europa League" },
-    uecl: { flagClass: "flag-eu", country: "Europe", label: "UEFA Conference League" },
-    eredivisie: { flagClass: "flag-nl", country: "Netherlands", label: "Eredivisie" },
-    ligaportugal: { flagClass: "flag-pt", country: "Portugal", label: "Liga Portugal" },
-    brazil_serie_a: { flagClass: "flag-br", country: "Brazil", label: "Brazil Serie A" },
-    j1: { flagClass: "flag-jp", country: "Japan", label: "J1 League" },
-    aleague: { flagClass: "flag-au", country: "Australia", label: "A-League Men" },
-    saudi: { flagClass: "flag-sa", country: "Saudi Arabia", label: "Saudi Pro League" },
-    proleague: { flagClass: "flag-be", country: "Belgium", label: "Pro League" },
-    superlig: { flagClass: "flag-tr", country: "Turkey", label: "Süper Lig" },
-    swiss: { flagClass: "flag-ch", country: "Switzerland", label: "Super League" },
-    eliteserien: { flagClass: "flag-no", country: "Norway", label: "Eliteserien" },
-    allsvenskan: { flagClass: "flag-se", country: "Sweden", label: "Allsvenskan" },
-    superliga: { flagClass: "flag-dk", country: "Denmark", label: "Superliga" },
-  };
+  const C = window.CornerConfig;
+  const S = window.CornerSync;
+  const L = window.CornerLedger;
+  const B = window.CornerBacktest;
+  const {
+    STORAGE_KEY, PAST_STORAGE_KEY, PREFS_KEY, LEAGUE_FILTER_KEY, LEAGUE_EXCLUDE_KEY,
+    EV_MODE_KEY, COTW_KEY, PAGE_TAB_KEY, DB_OVERRIDE_KEY, BACKUP_META_KEY,
+    API_URL_KEY, API_CACHE_KEY, LAST_SYNC_MS_KEY, LAST_API_SYNC_MS_KEY,
+    TOMBSTONE_LOGS_KEY, DELTA_SYNC_META_KEY, TOMBSTONE_PAST_KEY, API_HEALTH_KEY,
+    AUTO_TUNE_STORAGE_KEY,
+  } = C.STORAGE_KEYS;
+  const APP_VERSION = C.APP_VERSION;
+  const PATCH_LOG = C.PATCH_LOG;
+  const LEAGUE_META_DISPLAY = C.LEAGUE_META_DISPLAY;
+  const {
+    escapeHtml, getIctDateString, formatDateGroupLabel, formatShortIctTime,
+    formatShortDateFromIso, hasValidActualCorners, normTeamLookup, csvEscape,
+    parseCSVLine, formatLedgerMarketHtml, buildPastMatchDedupKey,
+    TEAM_ALIASES, API_LEAGUE_MAP, mapApiLeagueId,
+  } = C;
+  const {
+    showSyncToast, setApiStatusUi, setSmartSyncButtonState, getSavedApiUrl,
+    validateWebAppUrl, setApiHealthBadge, updateLastSyncBadge,
+    loadDeltaSyncMeta, computeRowFingerprint, getChangedDeltaRows,
+    commitDeltaSyncMeta, loadTombstoneMap, saveTombstoneMap,
+  } = S;
 
   const els = {
     leaguePreset: document.getElementById("leaguePreset"),
@@ -501,9 +283,7 @@
   let activePastLeague = "all";
   let pastLeagueBreakdownOpen = false;
 
-  function getIctDateString(nowMs = Date.now()) {
-    return new Date(nowMs + 7 * 3600 * 1000).toISOString().slice(0, 10);
-  }
+
 
   function loadPrefs() {
     try {
@@ -534,14 +314,7 @@
     } catch {}
   }
 
-  function escapeHtml(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
+
 
   function renderLeagueMiniFlag(leagueId, lg) {
     const meta = LEAGUE_META_DISPLAY[leagueId];
@@ -656,15 +429,7 @@
     return Array.from(seen.values()).sort((a, b) => a.team.name.localeCompare(b.team.name));
   }
 
-  function formatDateGroupLabel(dg) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dg)) {
-      const [y, m, d] = dg.split("-").map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, d));
-      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-      return `${days[dt.getUTCDay()]} ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
-    }
-    return dg;
-  }
+
 
   function isDraftLeague(leagueId) {
     const ov = loadDbOverrides().leagues[leagueId];
@@ -1371,20 +1136,9 @@
   }
 
   // --- Database & Domestic Cup Fallback Lookup (with Fuzzy API Team Matching + Local Overrides) ---
-  const TEAM_ALIASES = { "man city": "manchester city", "man united": "manchester united", "man utd": "manchester united", "spurs": "tottenham hotspur", "tottenham": "tottenham hotspur", "wolves": "wolverhampton wanderers", "brighton": "brighton hove albion", "brighton hove": "brighton hove albion", "newcastle": "newcastle united", "nottingham": "nottingham forest", "nottm forest": "nottingham forest", "bournemouth": "afc bournemouth", "west ham": "west ham united", "leeds": "leeds united", "ipswich": "ipswich town", "coventry": "coventry city", "hull": "hull city", "bayern": "bayern munchen", "bayern munich": "bayern munchen", "leverkusen": "bayer 04 leverkusen", "bayer leverkusen": "bayer 04 leverkusen", "dortmund": "borussia dortmund", "gladbach": "borussia monchengladbach", "mgladbach": "borussia monchengladbach", "frankfurt": "eintracht frankfurt", "stuttgart": "vfb stuttgart", "leipzig": "rb leipzig", "freiburg": "sc freiburg", "mainz": "fsv mainz 05", "koln": "fc koln", "cologne": "fc koln", "bremen": "sv werder bremen", "werder": "sv werder bremen", "union berlin": "fc union berlin", "inter": "inter milan", "internazionale": "inter milan", "milan": "ac milan", "roma": "as roma", "psg": "paris saint germain", "paris sg": "paris saint germain", "marseille": "olympique de marseille", "lyon": "olympique lyonnais", "lille": "losc lille", "monaco": "as monaco", "rennes": "stade rennais", "brest": "stade brestois 29", "atletico": "atletico madrid", "atleti": "atletico madrid", "athletic": "athletic bilbao", "athletic club": "athletic bilbao", "betis": "real betis", "sociedad": "real sociedad", "celta": "celta vigo", "alaves": "deportivo alaves", "ajax": "afc ajax", "psv": "psv eindhoven", "benfica": "sl benfica", "porto": "fc porto", "sporting": "sporting cp", "braga": "sc braga", "ws wanderers": "western sydney wanderers", "wsw": "western sydney wanderers", "western sydney": "western sydney wanderers", "central coast": "central coast mariners", "cc mariners": "central coast mariners", "mariners": "central coast mariners", "melbourne vic": "melbourne victory", "victory": "melbourne victory", "wellington": "wellington phoenix", "phoenix": "wellington phoenix", "nix": "wellington phoenix", "adelaide": "adelaide united", "adelaide utd": "adelaide united", "brisbane": "brisbane roar", "roar": "brisbane roar", "perth": "perth glory", "glory": "perth glory", "jets": "newcastle jets",
-  };
 
-  function normTeamLookup(name) {
-    const clean = String(name || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/\b(fc|sc|cf|ac|as|ssc|rc|sv|vfb|fsv|1\.|afc|sk|fk|bk|if|kv|vv|cd|ud|sd|rcd)\b/g, " ")
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim()
-      .replace(/\s+/g, " ");
-    return TEAM_ALIASES[clean] || clean;
-  }
+
+
 
   function matchTeamInList(teams, teamName) {
     if (!Array.isArray(teams) || !teamName) return null;
@@ -2161,29 +1915,11 @@
     refreshSettingsDbMeta();
   }
 
-  function hasValidActualCorners(val) {
-    if (val === null || val === undefined || val === "") return false;
-    const n = Number(val);
-    return Number.isFinite(n) && n >= 0 && n <= 50;
-  }
 
-  function formatShortDateFromIso(isoStr) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) {
-      const [, m, d] = isoStr.split("-");
-      return `${d}/${m}`;
-    }
-    return isoStr || "-";
-  }
 
-  function buildPastMatchDedupKey(fxLike) {
-    if (!fxLike || !fxLike.home || !fxLike.away) return "";
-    const lg = mapApiLeagueId(fxLike.league || "epl");
-    const dg = String(fxLike.dateGroup || "").trim().slice(0, 10);
-    const h = normTeamLookup(fxLike.home);
-    const a = normTeamLookup(fxLike.away);
-    if (!h || !a) return "";
-    return `${lg}|${dg}|${h}|${a}`;
-  }
+
+
+
 
   function isPastMatchTombstoned(id, fxLike, tombstoneMap = null) {
     const mapObj = tombstoneMap || loadTombstoneMap(TOMBSTONE_PAST_KEY);
@@ -2297,38 +2033,9 @@
     return items;
   }
 
-  function renderPastModelCell(item) {
-    if (item && item.signal) {
-      return renderSignalBadge(item.signal);
-    }
-    const isOver = item && item.leanSide === "over";
-    const dir = isOver ? "OVER" : "UNDER";
-    const subCls = isOver ? "pick-sub58-over" : "pick-sub58-under";
-    return `<span class="pick-badge pick-sub58 ${subCls}"><span class="lean-prefix">Lean</span><span>${dir} &middot; 50.0%</span></span>`;
-  }
+  function renderPastModelCell(item) { return B.renderPastModelCell(item, renderSignalBadge); }
 
-  function renderPastResultHtml(item) {
-    const delTitle = item.isCustom
-      ? "Remove custom match & delete from Past_Backtest"
-      : "Hide/remove match from Backtest & delete from Past_Backtest";
-    const delBtn = `<button type="button" class="past-del-btn" data-past-del="${escapeHtml(item.fx.id)}" title="${delTitle}" aria-label="${delTitle}">&times;</button>`;
-    if (!item.hasActual) {
-      return `<div class="past-res-wrap"><span class="hint">Pending</span>${delBtn}</div>`;
-    }
-    const diffSign = item.diffLambda >= 0 ? "+" : "";
-    const errHtml = `<span class="past-err-note">(${diffSign}${item.diffLambda.toFixed(1)} vs &lambda;)</span>`;
-    if (item.hasActual && item.leanHit === null) {
-      return `<div class="past-res-wrap"><span class="past-verdict-pill past-lean-tag">PUSH</span>${errHtml}${delBtn}</div>`;
-    }
-    if (item.signal && item.signal.isPick) {
-      const cls = item.leanHit ? "past-hit" : "past-miss";
-      const txt = item.leanHit ? "HIT" : "MISS";
-      return `<div class="past-res-wrap"><span class="past-verdict-pill ${cls}">${txt}</span>${errHtml}${delBtn}</div>`;
-    }
-    const leanTxt = item.leanHit ? "Lean Hit" : "Lean Miss";
-    const leanVerdictCls = item.leanHit ? "past-lean-tag past-lean-hit" : "past-lean-tag past-lean-miss";
-    return `<div class="past-res-wrap"><span class="past-verdict-pill ${leanVerdictCls}">${leanTxt}</span>${errHtml}${delBtn}</div>`;
-  }
+  function renderPastResultHtml(item) { return B.renderPastResultHtml(item); }
 
   function renderPastLeagueBreakdown(gradedItems) {
     if (!els.pastLeagueBreakdownWrap || !els.pastLeagueGrid) return;
@@ -2825,151 +2532,11 @@
   let activeLedgerFilter = "all";
   let ledgerCalOpen = false;
 
-  function formatLedgerMarketHtml(marketLabel) {
-    const raw = String(marketLabel || "").trim();
-    if (raw.startsWith("[Live]")) {
-      const clean = raw.replace(/^\[Live\]\s*/i, "");
-      return `<div class="ledger-mkt-wrap"><span class="ledger-mode-pill is-live">Live</span><span class="ledger-mkt-txt">${escapeHtml(clean)}</span></div>`;
-    }
-    if (raw.startsWith("[Pre]")) {
-      const clean = raw.replace(/^\[Pre\]\s*/i, "");
-      return `<div class="ledger-mkt-wrap"><span class="ledger-mode-pill is-pre">Pre</span><span class="ledger-mkt-txt">${escapeHtml(clean)}</span></div>`;
-    }
-    return `<span class="ledger-mkt-txt">${escapeHtml(raw)}</span>`;
-  }
 
-  function renderCalibration(logs) {
-    const wrapEl = document.getElementById("trackerCalibrationWrap");
-    const toggleTxt = document.getElementById("ledgerCalToggleText");
-    const chevronEl = document.getElementById("ledgerCalChevron");
-    const toggleBtn = document.getElementById("toggleLedgerCalBtn");
-    if (!els.trackerCalibration || !wrapEl) return;
-    const decisive = (logs || []).filter((it) => it && (it.result === "won" || it.result === "lost"));
-    if (decisive.length === 0) {
-      wrapEl.style.display = "none";
-      els.trackerCalibration.style.display = "none";
-      els.trackerCalibration.innerHTML = "";
-      return;
-    }
-    const buckets = [
-      { label: "<58% Lean", min: 0, max: 58, items: [] },
-      { label: "58–64.9% Pick", min: 58, max: 65, items: [] },
-      { label: "65–69.9% Strong", min: 65, max: 70, items: [] },
-      { label: "70%+ Signal 70", min: 70, max: 101, items: [] },
-    ];
-    let brierSum = 0, totalModelProb = 0, totalWins = 0;
-    decisive.forEach((it) => {
-      const pPct = Math.min(99.9, Math.max(0.1, Number(it.probPct) || 50));
-      const p = pPct / 100;
-      const y = it.result === "won" ? 1 : 0;
-      brierSum += (p - y) * (p - y);
-      totalModelProb += pPct;
-      totalWins += y;
-      const b = buckets.find((bk) => pPct >= bk.min && pPct < bk.max) || buckets[0];
-      b.items.push(it);
-    });
-    const brier = brierSum / decisive.length;
-    const avgModel = totalModelProb / decisive.length;
-    const actualWr = (totalWins / decisive.length) * 100;
-    const gap = actualWr - avgModel;
-    wrapEl.style.display = "";
-    if (toggleTxt) toggleTxt.textContent = `Model Calibration & Brier Score Breakdown (${decisive.length} decisive · Brier ${brier.toFixed(3)})`;
-    if (chevronEl) chevronEl.textContent = ledgerCalOpen ? "▾" : "▸";
-    if (toggleBtn) toggleBtn.setAttribute("aria-expanded", ledgerCalOpen ? "true" : "false");
-    els.trackerCalibration.style.display = ledgerCalOpen ? "block" : "none";
-    if (!ledgerCalOpen) return;
-    const cardsHtml = buckets.map((bk) => {
-      const n = bk.items.length;
-      if (n === 0) return `<div class="cal-bucket"><div class="cal-bucket-top"><span class="cal-bucket-tier">${bk.label}</span><span>0 bets</span></div><div class="cal-bucket-nums" style="color:var(--muted);">-</div><div class="cal-bucket-sub">No settled data</div></div>`;
-      const w = bk.items.filter((x) => x.result === "won").length;
-      const wr = (w / n) * 100;
-      const avgP = bk.items.reduce((acc, x) => acc + (Number(x.probPct) || 50), 0) / n;
-      const diff = wr - avgP;
-      const staked = bk.items.reduce((acc, x) => acc + Math.max(0, Number(x.stake) || 0), 0);
-      const pnl = bk.items.reduce((acc, x) => acc + (x.result === "won" ? Math.max(0, Number(x.stake) || 0) * (Math.max(1, Number(x.odds) || 1) - 1) : -Math.max(0, Number(x.stake) || 0)), 0);
-      const roi = staked > 0 ? (pnl / staked) * 100 : 0;
-      const diffCls = diff >= -3 ? "text-pos" : "text-neg";
-      return `<div class="cal-bucket"><div class="cal-bucket-top"><span class="cal-bucket-tier">${bk.label}</span><span>${w}/${n}</span></div><div class="cal-bucket-nums"><span>${wr.toFixed(1)}%</span><span class="cal-bucket-sub ${diffCls}">(${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%)</span></div><div class="cal-bucket-sub">Model ${avgP.toFixed(1)}% · ROI ${roi >= 0 ? "+" : ""}${roi.toFixed(1)}%</div></div>`;
-    }).join("");
-    els.trackerCalibration.innerHTML = `<div class="cal-grid">${cardsHtml}</div><div class="cal-advice"><strong>Gap:</strong> ${gap >= 0 ? "+" : ""}${gap.toFixed(1)}% vs model average.</div>`;
-  }
 
-  function renderTrackerEquityCurve(logs) {
-    if (!els.trackerEquityWrap || !els.trackerEquityChart || !els.trackerRiskPills) return;
-    const settled = (logs || [])
-      .filter((it) => it && (it.result === "won" || it.result === "lost" || it.result === "push"))
-      .slice()
-      .sort((a, b) => String(a.createdAt || a.id || "").localeCompare(String(b.createdAt || b.id || "")));
+  function renderCalibration(logs) { return L.renderCalibration(logs, els, ledgerCalOpen); }
 
-    if (settled.length < 2) {
-      els.trackerEquityWrap.style.display = "none";
-      return;
-    }
-
-    let cum = 0;
-    let peak = 0;
-    let maxDd = 0;
-    let curStreak = 0;
-    let curType = "";
-    let bestWinStreak = 0;
-    let worstLossStreak = 0;
-    const pts = [0];
-
-    settled.forEach((it) => {
-      const st = Math.max(0, Number(it.stake) || 0);
-      const od = Math.max(1, Number(it.odds) || 1);
-      if (it.result === "won") {
-        cum += st * (od - 1);
-        curStreak = curType === "W" ? curStreak + 1 : 1;
-        curType = "W";
-        if (curStreak > bestWinStreak) bestWinStreak = curStreak;
-      } else if (it.result === "lost") {
-        cum -= st;
-        curStreak = curType === "L" ? curStreak + 1 : 1;
-        curType = "L";
-        if (curStreak > worstLossStreak) worstLossStreak = curStreak;
-      }
-      if (cum > peak) peak = cum;
-      const dd = peak - cum;
-      if (dd > maxDd) maxDd = dd;
-      pts.push(cum);
-    });
-
-    const minY = Math.min(0, ...pts);
-    const maxY = Math.max(0, ...pts);
-    const spanY = Math.max(1, maxY - minY);
-    const W = 520;
-    const H = 112;
-    const padX = 8;
-    const padY = 12;
-    const plotW = W - padX * 2;
-    const plotH = H - padY * 2;
-
-    const toX = (i) => padX + (i / Math.max(1, pts.length - 1)) * plotW;
-    const toY = (v) => padY + (1 - (v - minY) / spanY) * plotH;
-    const zeroY = toY(0).toFixed(1);
-    const polyPts = pts.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(" ");
-    const areaPts = `${padX},${zeroY} ${polyPts} ${toX(pts.length - 1).toFixed(1)},${zeroY}`;
-    const lineColor = cum >= 0 ? "#34d399" : "#fb7185";
-    const fillColor = cum >= 0 ? "rgba(16,185,129,0.14)" : "rgba(244,63,94,0.14)";
-
-    els.trackerEquityChart.innerHTML = `
-      <svg class="equity-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Cumulative PnL curve">
-        <line x1="${padX}" y1="${zeroY}" x2="${W - padX}" y2="${zeroY}" stroke="rgba(255,255,255,0.18)" stroke-dasharray="3,3" stroke-width="1" />
-        <polygon points="${areaPts}" fill="${fillColor}" />
-        <polyline points="${polyPts}" fill="none" stroke="${lineColor}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-        <circle cx="${toX(pts.length - 1).toFixed(1)}" cy="${toY(cum).toFixed(1)}" r="3.4" fill="${lineColor}" />
-      </svg>`;
-
-    const ddTxt = maxDd > 0 ? `-${maxDd.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "0";
-    const curStreakTxt = curType ? `${curStreak}${curType}` : "-";
-    const curCls = curType === "W" ? "is-pos" : curType === "L" ? "is-neg" : "";
-    els.trackerRiskPills.innerHTML = `
-      <span class="risk-pill ${maxDd > 0 ? "is-neg" : ""}" title="Largest peak-to-trough drop">Max DD: ${ddTxt}</span>
-      <span class="risk-pill ${curCls}" title="Current settled streak">Streak: ${curStreakTxt}</span>
-      <span class="risk-pill" title="Best win / worst loss streak">Best: ${bestWinStreak}W / ${worstLossStreak}L</span>`;
-    els.trackerEquityWrap.style.display = "";
-  }
+  function renderTrackerEquityCurve(logs) { return L.renderTrackerEquityCurve(logs, els); }
 
   function renderTracker() {
     const logs = loadLogs();
@@ -3110,10 +2677,7 @@
     setActivePageTab(activePageTab, false);
   }
 
-  function csvEscape(val) {
-    const s = String(val ?? "");
-    return `"${s.replace(/"/g, '""')}"`;
-  }
+
 
   function exportCSV() {
     const logs = loadLogs();
@@ -3132,33 +2696,7 @@
     URL.revokeObjectURL(url);
   }
 
-  function parseCSVLine(line) {
-    const out = [];
-    let cur = "";
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (inQuotes) {
-        if (ch === '"' && line[i + 1] === '"') {
-          cur += '"';
-          i++;
-        } else if (ch === '"') {
-          inQuotes = false;
-        } else {
-          cur += ch;
-        }
-      } else if (ch === '"') {
-        inQuotes = true;
-      } else if (ch === ",") {
-        out.push(cur);
-        cur = "";
-      } else {
-        cur += ch;
-      }
-    }
-    out.push(cur);
-    return out;
-  }
+
 
   function importCSV(file) {
     const reader = new FileReader();
@@ -4958,69 +4496,12 @@
 
 
   // --- v85.6 API-First Schedule Sync & Smart Paste (Apps Script Integration) ---
-  const API_LEAGUE_MAP = {
-    premier_league: "epl",
-    epl: "epl",
-    championship: "championship",
-    bundesliga: "bundesliga",
-    bundesliga2: "bundesliga2",
-    la_liga: "laliga",
-    laliga: "laliga",
-    serie_a: "seriea",
-    seriea: "seriea",
-    ligue_1: "ligue1",
-    ligue1: "ligue1",
-    eredivisie: "eredivisie",
-    primeira_liga: "ligaportugal",
-    ligaportugal: "ligaportugal",
-    champions_league: "ucl",
-    ucl: "ucl",
-    europa_league: "uel",
-    uel: "uel",
-    conference_league: "uecl",
-    uecl: "uecl",
-    fa_cup: "facup",
-    facup: "facup",
-    efl_cup: "eflcup",
-    eflcup: "eflcup",
-    dfb_pokal: "dfbpokal",
-    dfbpokal: "dfbpokal",
-    copa_del_rey: "copadelrey",
-    copadelrey: "copadelrey",
-    coppa_italia: "coppaitalia",
-    coppaitalia: "coppaitalia",
-    coupe_de_france: "coupedefrance",
-    coupedefrance: "coupedefrance",
-    segunda: "segunda",
-    segunda_division: "segunda",
-    j1: "j1",
-    j1_league: "j1",
-    aleague: "aleague",
-    a_league: "aleague",
-    a_league_men: "aleague",
-    saudi: "saudi",
-    saudi_pro_league: "saudi",
-    brazil_serie_a: "brazil_serie_a",
-    proleague: "proleague",
-    pro_league: "proleague",
-    jupiler_pro_league: "proleague",
-    superlig: "superlig",
-    super_lig: "superlig",
-    swiss: "swiss",
-    swiss_super_league: "swiss",
-    eliteserien: "eliteserien",
-    allsvenskan: "allsvenskan",
-    superliga: "superliga",
-  };
+
 
   const BUNDLED_FIXTURES_BACKUP = Array.isArray(D.UPCOMING_FIXTURES) ? D.UPCOMING_FIXTURES.slice() : [];
   let apiSyncInFlight = false;
-  let syncToastTimer = null;
 
-  function mapApiLeagueId(rawLeague) {
-    const key = String(rawLeague || "").toLowerCase().trim().replace(/[\s-]+/g, "_");
-    return API_LEAGUE_MAP[key] || (D.LEAGUES[key] ? key : "epl");
-  }
+
 
   function normalizeApiFixtureRow(r, idx) {
     if (!r || typeof r !== "object") return { id: `invalid_${idx}`, league: "epl", home: "", away: "" };
@@ -5071,61 +4552,11 @@
     };
   }
 
-  function showSyncToast(msg, tone = "info", autoHideMs = 4200) {
-    let toast = document.getElementById("apiSyncToast");
-    if (!toast) {
-      toast = document.createElement("div");
-      toast.id = "apiSyncToast";
-      toast.className = "api-sync-toast";
-      toast.setAttribute("role", "status");
-      toast.setAttribute("aria-live", "polite");
-      document.body.appendChild(toast);
-    }
-    toast.className = `api-sync-toast is-visible toast-${tone}`;
-    toast.textContent = msg;
-    if (syncToastTimer) clearTimeout(syncToastTimer);
-    if (autoHideMs > 0) {
-      syncToastTimer = setTimeout(() => {
-        toast.classList.remove("is-visible");
-      }, autoHideMs);
-    }
-  }
 
-  function setApiStatusUi(msg, tone = "") {
-    const el1 = document.getElementById("settingsApiStatus");
-    const el2 = document.getElementById("fixturesSyncHint");
-    if (el1) el1.textContent = msg;
-    if (el2) el2.textContent = msg;
-    if (tone) {
-      showSyncToast(msg, tone, tone === "loading" ? 0 : 4800);
-    }
-  }
 
-  function setSmartSyncButtonState(state, labelText) {
-    const btn = document.getElementById("smartSyncBtn");
-    if (!btn) return;
-    const iconSpan = btn.querySelector("span[aria-hidden='true']");
-    const labelSpan = btn.querySelector(".settings-gear-label");
-    btn.disabled = state === "loading";
-    btn.classList.toggle("is-syncing", state === "loading");
-    btn.classList.toggle("is-sync-ok", state === "ok");
-    btn.classList.toggle("is-sync-err", state === "error");
-    if (iconSpan) {
-      iconSpan.innerHTML = state === "ok" ? "&#10003;" : state === "error" ? "!" : "&#8635;";
-    }
-    if (labelSpan) {
-      labelSpan.textContent = labelText || "Smart Sync";
-    }
-    if (state === "ok" || state === "error") {
-      setTimeout(() => {
-        if (!apiSyncInFlight) {
-          btn.classList.remove("is-sync-ok", "is-sync-err");
-          if (iconSpan) iconSpan.innerHTML = "&#8635;";
-          if (labelSpan) labelSpan.textContent = "Smart Sync";
-        }
-      }, 2600);
-    }
-  }
+
+
+
 
   function applyApiFixturesToApp(rawList, statusMsg, preserveRecentFinished = true) {
     const mapped = (rawList || []).map(normalizeApiFixtureRow).filter((f) => f.home && f.away);
@@ -5164,34 +4595,9 @@
     if (statusMsg) setApiStatusUi(statusMsg, "ok");
   }
 
-  function getSavedApiUrl() {
-    const inputEl = document.getElementById("settingsApiUrl");
-    let saved = "";
-    try {
-      saved = (localStorage.getItem(API_URL_KEY) || "").trim();
-    } catch {}
-    const typed = inputEl ? inputEl.value.trim() : "";
-    if (typed && typed !== saved) {
-      try {
-        localStorage.setItem(API_URL_KEY, typed);
-      } catch {}
-      return typed;
-    }
-    return saved;
-  }
 
-  function validateWebAppUrl(url) {
-    if (!url) {
-      return "Apps Script Web App URL (/exec) is not configured in Settings.";
-    }
-    if (url.includes("docs.google.com/spreadsheets")) {
-      return "The URL is a Google Sheets link — please use the Web App URL ending in /exec from Apps Script Deploy.";
-    }
-    if (url.endsWith("/dev") || url.includes("/dev?")) {
-      return "/dev URLs cannot be called cross-origin — please use the /exec URL from Manage deployments.";
-    }
-    return "";
-  }
+
+
 
   async function syncFromApiWebApp(action = "smartSync", force = false) {
     if (apiSyncInFlight) return;
@@ -5268,10 +4674,10 @@
       setSmartSyncButtonState("ok", data.sheetOnly ? `Sheet (${fixturesList.length})` : `API (${fixturesList.length})`);
       if (data && data.version) checkBackendVersionHandshake(data.version);
       if (data.sheetOnly) {
-        setApiHealthBadge("ok", "API: Sheet-Only", "0 external API calls spent on this sync");
+        setApiHealthBadge("ok", "API: Sheet-Only", "0 external API calls spent on this sync", data.apiFootballQuota || null);
       } else {
         const apifbCnt = fixturesList.filter((x) => String(x.id || "").startsWith("apifb_")).length;
-        setApiHealthBadge(apifbCnt > 0 ? "ok" : "warn", apifbCnt > 0 ? `API: OK (${apifbCnt} FB+)` : "API: No Extra", "Live API sync completed");
+        setApiHealthBadge(apifbCnt > 0 ? "ok" : "warn", apifbCnt > 0 ? `API: OK (${apifbCnt} FB+)` : "API: No Extra", "Live API sync completed", data.apiFootballQuota || null);
       }
     } catch (err) {
       setApiStatusUi(`Sync failed: ${err && err.message ? err.message : err}`, "error");
@@ -5481,57 +4887,9 @@
   // --- v85.8 Last Updated Badge, Bet Ledger <-> MatchLog, Backtest <-> Past_Backtest & Team/League Auto-Tune ---
   let pastPushDebounceTimer = null;
 
-  function formatShortIctTime(ms) {
-    const num = Number(ms || 0);
-    if (!Number.isFinite(num) || num <= 0) return "-";
-    const ictIso = new Date(num + 7 * 3600 * 1000).toISOString();
-    const dd = ictIso.slice(8, 10);
-    const mm = ictIso.slice(5, 7);
-    const hhmm = ictIso.slice(11, 16);
-    return `${hhmm} (${dd}/${mm})`;
-  }
 
-  function updateLastSyncBadge(sheetMs, apiMs = null) {
-    const sNum = Number(sheetMs || Date.now());
-    let aNum = 0;
-    try {
-      if (Number.isFinite(sNum) && sNum > 0) {
-        localStorage.setItem(LAST_SYNC_MS_KEY, String(sNum));
-      }
-      if (apiMs !== null && apiMs !== undefined) {
-        const parsedApi = Number(apiMs || 0);
-        if (Number.isFinite(parsedApi) && parsedApi > 0) {
-          localStorage.setItem(LAST_API_SYNC_MS_KEY, String(parsedApi));
-          aNum = parsedApi;
-        } else {
-          aNum = Number(localStorage.getItem(LAST_API_SYNC_MS_KEY) || 0);
-        }
-      } else {
-        aNum = Number(localStorage.getItem(LAST_API_SYNC_MS_KEY) || 0);
-      }
-    } catch {}
 
-    const badge = document.getElementById("lastSyncTimeBadge");
-    const sheetEl = document.getElementById("sheetSyncTimeText");
-    const apiEl = document.getElementById("apiSyncTimeText");
-    const sTxt = formatShortIctTime(sNum);
-    const aTxt = formatShortIctTime(aNum);
 
-    if (sheetEl && apiEl) {
-      sheetEl.textContent = `Sheet: ${sTxt}`;
-      apiEl.textContent = `API: ${aTxt}`;
-      apiEl.classList.toggle("is-fresh", aNum > 0);
-    } else if (badge) {
-      badge.textContent = `Sheet: ${sTxt} · API: ${aTxt}`;
-    }
-
-    if (badge) {
-      badge.classList.toggle("is-synced", sNum > 0 || aNum > 0);
-      const sFull = sNum > 0 ? new Date(sNum + 7 * 3600 * 1000).toISOString().replace("T", " ").slice(0, 19) + " ICT" : "-";
-      const aFull = aNum > 0 ? new Date(aNum + 7 * 3600 * 1000).toISOString().replace("T", " ").slice(0, 19) + " ICT" : "-";
-      badge.title = `Last Sheet Sync (0 API quota): ${sFull} | Last Live API Fetch: ${aFull}`;
-    }
-  }
 
   function ensurePermanentLogIds() {
     const logs = loadLogs();
@@ -5731,66 +5089,13 @@
 
 
 
-  function loadDeltaSyncMeta() {
-    try {
-      const obj = JSON.parse(localStorage.getItem(DELTA_SYNC_META_KEY) || "{}");
-      return {
-        lastLogsSyncMs: Number(obj.lastLogsSyncMs || 0),
-        lastPastSyncMs: Number(obj.lastPastSyncMs || 0),
-        logHashes: (obj && typeof obj.logHashes === "object") ? obj.logHashes : {},
-        pastHashes: (obj && typeof obj.pastHashes === "object") ? obj.pastHashes : {},
-      };
-    } catch {
-      return { lastLogsSyncMs: 0, lastPastSyncMs: 0, logHashes: {}, pastHashes: {} };
-    }
-  }
-  function computeRowFingerprint(row, keys) {
-    return keys.map((k) => String(row && row[k] !== undefined ? row[k] : "")).join("|");
-  }
-  function getChangedDeltaRows(rows, idKey, fpKeys, hashMap) {
-    const out = [];
-    const nextHashes = Object.assign({}, hashMap || {});
-    (rows || []).forEach((r, idx) => {
-      if (!r) return;
-      const rid = String(r[idKey] || idx).trim();
-      const fp = computeRowFingerprint(r, fpKeys);
-      if (nextHashes[rid] !== fp) {
-        out.push(r);
-        nextHashes[rid] = fp;
-      }
-    });
-    return { changed: out, nextHashes };
-  }
-  function commitDeltaSyncMeta(nextLogHashes, nextPastHashes) {
-    try {
-      localStorage.setItem(DELTA_SYNC_META_KEY, JSON.stringify({
-        lastLogsSyncMs: Date.now(),
-        lastPastSyncMs: Date.now(),
-        logHashes: nextLogHashes || {},
-        pastHashes: nextPastHashes || {},
-      }));
-    } catch {}
-  }
 
-  function loadTombstoneMap(key) {
-    try {
-      const obj = JSON.parse(localStorage.getItem(key) || "{}");
-      return (obj && typeof obj === "object") ? obj : {};
-    } catch {
-      return {};
-    }
-  }
-  function saveTombstoneMap(key, mapObj) {
-    try {
-      const entries = Object.entries(mapObj || {});
-      const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
-      const pruned = {};
-      entries.forEach(([k, ts]) => {
-        if (Number(ts || 0) >= cutoff) pruned[k] = Number(ts || Date.now());
-      });
-      localStorage.setItem(key, JSON.stringify(pruned));
-    } catch {}
-  }
+
+
+
+
+
+
   function recordDeletedLogTombstone(logId) {
     if (!logId) return;
     const m = loadTombstoneMap(TOMBSTONE_LOGS_KEY);
@@ -5855,23 +5160,11 @@
     }
     return added;
   }
-  let versionMismatchDismissed = false;
   function checkBackendVersionHandshake(remoteVersion) {
-    const rv = String(remoteVersion || "").trim();
-    if (!rv || !els.versionMismatchBanner || !els.versionMismatchText) return;
-    if (rv === APP_VERSION) {
-      els.versionMismatchBanner.style.display = "none";
-      return;
-    }
-    if (versionMismatchDismissed) return;
-    els.versionMismatchText.innerHTML = `<strong>Apps Script Version Mismatch:</strong> Web App is <code>${escapeHtml(APP_VERSION)}</code>, but Google Sheets Web App is still <code>${escapeHtml(rv)}</code>. Please update <code>Matchlog&amp;Past.gs</code> and Deploy New Version.`;
-    els.versionMismatchBanner.style.display = "flex";
+    S.checkBackendVersionHandshake(remoteVersion, els);
   }
   if (els.dismissVersionMismatchBtn) {
-    els.dismissVersionMismatchBtn.addEventListener("click", () => {
-      versionMismatchDismissed = true;
-      if (els.versionMismatchBanner) els.versionMismatchBanner.style.display = "none";
-    });
+    els.dismissVersionMismatchBtn.addEventListener("click", () => S.dismissVersionMismatch(els));
   }
 
   async function autoFillCornersFromApi() {
@@ -5887,14 +5180,18 @@
     }
     try {
       showSyncToast("Fetching actual corners from API-Football (capped per click)...", "loading", 0);
+      const pendingRows = typeof buildPastSheetPayloadRows === "function"
+        ? buildPastSheetPayloadRows(null, false).filter((r) => !hasValidActualCorners(r.actualCorners))
+        : [];
       const res = await fetch(apiUrl, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "autoFillCorners", maxMatches: 6 }),
+        body: JSON.stringify({ action: "autoFillCorners", maxMatches: 6, fixtures: pendingRows }),
         redirect: "follow",
       });
       const data = await res.json();
       if (data && data.version) checkBackendVersionHandshake(data.version);
+      if (data && data.apiFootballQuota) setApiHealthBadge("ok", "API: OK", "Auto-Fill Corners check", data.apiFootballQuota);
       if (!data || !data.ok) {
         showSyncToast(`Auto-Fill failed: ${(data && data.error) || "Unknown error"}`, "error");
         return;
@@ -5930,16 +5227,7 @@
     els.autoFillCornersBtn.addEventListener("click", autoFillCornersFromApi);
   }
 
-  function setApiHealthBadge(state, label, titleText) {
-    const el = document.getElementById("apiHealthBadge");
-    if (!el) return;
-    el.className = `api-health-badge is-${state || "idle"}`;
-    el.textContent = label || "API: Idle";
-    if (titleText) el.title = titleText;
-    try {
-      localStorage.setItem(API_HEALTH_KEY, JSON.stringify({ state: state || "idle", label: label || "API: Idle", title: titleText || "" }));
-    } catch {}
-  }
+
 
   function mergeRemotePastRows(remoteRows, skipImmediateRender = false) {
     if (!Array.isArray(remoteRows) || remoteRows.length === 0) return 0;
@@ -6338,8 +5626,9 @@
       const state = (fdOk && fbOk) ? "ok" : "warn";
       const label = (fdOk && fbOk) ? "API: Keys OK" : `API: FD=${fdOk ? "OK" : "NO"} FB=${fbOk ? "OK" : "NO"}`;
       const title = `Version ${data.version || "unknown"} · FOOTBALL_DATA_API_KEY=${fdOk ? "set" : "missing"} · API_FOOTBALL_KEY=${fbOk ? "set" : "missing"}`;
-      setApiHealthBadge(state, label, title);
-      setApiStatusUi(`Health OK (${data.version || "v85.34"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
+      if (data && data.version) checkBackendVersionHandshake(data.version);
+      setApiHealthBadge(state, label, title, data.apiFootballQuota || null);
+      setApiStatusUi(`Health OK (${data.version || "v85.36"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
     } catch (err) {
       const msg = err && err.message ? err.message : String(err);
       setApiHealthBadge("err", "API: Ping Err", msg);
@@ -6424,6 +5713,7 @@
         .then((d) => {
           if (!d || !d.ok) return;
           if (d.version) checkBackendVersionHandshake(d.version);
+          if (d.apiFootballQuota) setApiHealthBadge("ok", "API: OK", "Synced from sheet", d.apiFootballQuota);
           if (Array.isArray(d.deletedPastIds) && d.deletedPastIds.length > 0) {
             if (mergeRemoteDeletedPastIds(d.deletedPastIds) > 0) renderPast();
           }
