@@ -7,7 +7,7 @@
  * - Manual: Smart Paste / Push Sheet (manual_*, protected from API overwrite)
  */
 
-var VERSION = "v85.22";
+var VERSION = "v85.27";
 var TIMEZONE = "Asia/Bangkok";
 var SHEET_FIXTURES = "Fixtures_Schedule";
 var SHEET_MATCHLOG = "MatchLog";
@@ -15,6 +15,7 @@ var SHEET_PAST = "Past_Backtest";
 var PROP_FD_KEY = "FOOTBALL_DATA_API_KEY";
 var PROP_APIFB_KEY = "API_FOOTBALL_KEY";
 var PROP_LAST_SYNC = "LAST_API_SYNC_MS";
+var PROP_DELETED_PAST = "DELETED_PAST_IDS_V1";
 var SMART_SYNC_COOLDOWN_MS = 3 * 60 * 1000; // 3 minutes cooldown to protect API quota
 
 // 10 Core Automated Leagues (football-data.org)
@@ -110,6 +111,7 @@ function syncAllApiFixtures(lookaheadDays) {
     lastSyncMs: syncMs,
     fixtures: savedRows,
     pastRows: getPastBacktestRows_(),
+    deletedPastIds: getDeletedPastIdsList_(),
     matchLogs: getMatchLogRows_(),
     message: msg
   };
@@ -131,7 +133,7 @@ function smartSyncFixtures(lookaheadDays, forceSync, incomingPastRows, incomingM
   return {
     ok: true, version: VERSION, mode: "sheet", sheetOnly: true, cached: true,
     total: existing.length, count: existing.length, lastSyncMs: nowMs, lastApiSyncMs: lastApiMs,
-    fixtures: existing, pastRows: getPastBacktestRows_(), matchLogs: getMatchLogRows_(),
+    fixtures: existing, pastRows: getPastBacktestRows_(), deletedPastIds: getDeletedPastIdsList_(), matchLogs: getMatchLogRows_(),
     message: VERSION + " Sheet-Only Smart Sync: " + existing.length + " fixtures (0 API quota)"
   };
 }
@@ -188,6 +190,7 @@ function resetAndSyncApiFixtures(lookaheadDays) {
     lastSyncMs: syncMs,
     fixtures: savedRows,
     pastRows: getPastBacktestRows_(),
+    deletedPastIds: getDeletedPastIdsList_(),
     matchLogs: getMatchLogRows_(),
     message: msg
   };
@@ -639,7 +642,7 @@ function fetchApiFootballFixtures_(lookaheadDays) {
   for (var d = 0; d < days; d++) {
     var dt = new Date(now.getTime() + d * 86400000);
     var dateStr = Utilities.formatDate(dt, TIMEZONE, "yyyy-MM-dd");
-    var url = "https://v3.football.api-sports.io/fixtures?date=" + Utilities.formatDate(dt, "UTC", "yyyy-MM-dd") + "&timezone=UTC";
+    var url = "https://v3.football.api-sports.io/fixtures?date=" + dateStr + "&timezone=" + encodeURIComponent(TIMEZONE);
 
     try {
       var res = UrlFetchApp.fetch(url, {
@@ -738,6 +741,16 @@ function pushManualFixtures(manualRows) {
   };
 }
 
+function withSheetWriteLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.tryLock(15000);
+  try {
+    return fn();
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
 function handleActionRequest_(action, days, force, manualFixtures, extraBody) {
   var bodyObj = extraBody || {};
   var act = String(action || "fixtures").trim();
@@ -753,46 +766,56 @@ function handleActionRequest_(action, days, force, manualFixtures, extraBody) {
     };
   }
   if (act === "sync" || act === "syncFixtures" || act === "forceSync") {
-    return syncAllApiFixtures(lookahead);
+    return withSheetWriteLock_(function () { return syncAllApiFixtures(lookahead); });
   }
   if (act === "smartSync") {
-    return smartSyncFixtures(lookahead, Boolean(force), bodyObj.pastRows || null, bodyObj.matchLogs || null, bodyObj.deletedPastIds || null, bodyObj.deletedLogIds || null);
+    return withSheetWriteLock_(function () {
+      return smartSyncFixtures(lookahead, Boolean(force), bodyObj.pastRows || null, bodyObj.matchLogs || null, bodyObj.deletedPastIds || null, bodyObj.deletedLogIds || null);
+    });
   }
   if (act === "formatSheets") {
-    formatAllSheetsTheme();
-    return { ok: true, version: VERSION, formatted: true };
+    return withSheetWriteLock_(function () {
+      formatAllSheetsTheme();
+      return { ok: true, version: VERSION, formatted: true };
+    });
   }
   if (act === "resetSync" || act === "reset") {
-    return resetAndSyncApiFixtures(lookahead);
+    return withSheetWriteLock_(function () { return resetAndSyncApiFixtures(lookahead); });
   }
   if (act === "pushManual" || act === "manual") {
-    return pushManualFixtures(manualFixtures || []);
+    return withSheetWriteLock_(function () { return pushManualFixtures(manualFixtures || []); });
   }
   if (act === "pastBacktest" || act === "getPast") {
     var pRows = getPastBacktestRows_();
-    return { ok: true, version: VERSION, count: pRows.length, rows: pRows, lastSyncMs: getLastSyncMs_() };
+    return { ok: true, version: VERSION, count: pRows.length, rows: pRows, deletedPastIds: getDeletedPastIdsList_(), lastSyncMs: getLastSyncMs_() };
   }
   if (act === "pushPast") {
-    return pushPastBacktestToSheet(manualFixtures || []);
+    return withSheetWriteLock_(function () { return pushPastBacktestToSheet(manualFixtures || []); });
   }
   if (act === "deletePast") {
-    return deletePastBacktestRows_(manualFixtures || []);
+    return withSheetWriteLock_(function () { return deletePastBacktestRows_(manualFixtures || []); });
+  }
+  if (act === "unhidePast") {
+    return withSheetWriteLock_(function () {
+      removeDeletedPastKeys_(manualFixtures || []);
+      return { ok: true, version: VERSION, deletedPastIds: getDeletedPastIdsList_() };
+    });
   }
   if (act === "clearPast") {
-    return clearSheetKeepHeaders_(SHEET_PAST, PAST_HEADERS);
+    return withSheetWriteLock_(function () { return clearSheetKeepHeaders_(SHEET_PAST, PAST_HEADERS); });
   }
   if (act === "matchLogs" || act === "getMatchLog") {
     var mRows = getMatchLogRows_();
     return { ok: true, version: VERSION, count: mRows.length, rows: mRows, lastSyncMs: getLastSyncMs_() };
   }
   if (act === "pushMatchLog") {
-    return pushMatchLogsToSheet(manualFixtures || []);
+    return withSheetWriteLock_(function () { return pushMatchLogsToSheet(manualFixtures || []); });
   }
   if (act === "deleteMatchLog") {
-    return deleteMatchLogRows_(manualFixtures || []);
+    return withSheetWriteLock_(function () { return deleteMatchLogRows_(manualFixtures || []); });
   }
   if (act === "clearMatchLog") {
-    return clearSheetKeepHeaders_(SHEET_MATCHLOG, MATCHLOG_HEADERS);
+    return withSheetWriteLock_(function () { return clearSheetKeepHeaders_(SHEET_MATCHLOG, MATCHLOG_HEADERS); });
   }
   var rows = readExistingFixtures_();
   return {
@@ -804,6 +827,7 @@ function handleActionRequest_(action, days, force, manualFixtures, extraBody) {
     lastSyncMs: getLastSyncMs_(),
     fixtures: rows,
     pastRows: getPastBacktestRows_(),
+    deletedPastIds: getDeletedPastIdsList_(),
     matchLogs: getMatchLogRows_()
   };
 }
@@ -1217,7 +1241,7 @@ function getPastBacktestRows_() {
     var fairLine = (fairRaw !== "" && isFinite(Number(fairRaw)) && Number(fairRaw) > 0) ? Number(fairRaw) : 9.5;
     var modelSide = String(cellByHeader_(r, hMap, "modelSide", -1) || "OVER").trim().toUpperCase();
     var modelProbPct = Number(cellByHeader_(r, hMap, "modelProbPct", -1)) || 50;
-    var tier = String(cellByHeader_(r, hMap, "tier", -1) || "Pass").trim();
+    var tier = String(cellByHeader_(r, hMap, "tier", -1) || "Lean").trim();
 
     var actVal = (hMap["actualcorners"] !== undefined) ? parseOptionalActualCorners_(r[hMap["actualcorners"]]) : null;
     var resTxt = String(cellByHeader_(r, hMap, "result", -1) || (actVal !== null ? "GRADED" : "Pending")).trim();
@@ -1275,7 +1299,7 @@ function writePastBacktestRows_(rows) {
       String(Number(x.fairLine || 9.5).toFixed(1)),
       String(x.modelSide || "OVER"),
       String(Number(x.modelProbPct || 50).toFixed(1)),
-      String(x.tier || "Pass"),
+      String(x.tier || "Lean"),
       act === null ? "" : String(act),
       String(x.result || (act === null ? "Pending" : "GRADED")),
       errStr,
@@ -1305,6 +1329,8 @@ function pushPastBacktestToSheet(incomingRows) {
     dedupToId[buildMatchDedupKey_(x)] = x.id;
   });
 
+  var deletedMap = loadDeletedPastMap_();
+  var deletedMapChanged = false;
   var upserted = 0;
   (incomingRows || []).forEach(function (r) {
     if (!r || !r.home || !r.away) return;
@@ -1321,27 +1347,61 @@ function pushPastBacktestToSheet(incomingRows) {
     }
 
     var incomingAct = parseOptionalActualCorners_(r.actualCorners);
+    var isExplicitCustom = String(id || "").indexOf("custom_") === 0;
+    if (Boolean(r.unhide) || incomingAct !== null || isExplicitCustom) {
+      if (deletedMap[id]) { delete deletedMap[id]; deletedMapChanged = true; }
+      if (deletedMap["dedup:" + dKey]) { delete deletedMap["dedup:" + dKey]; deletedMapChanged = true; }
+    } else if (deletedMap[id] || deletedMap["dedup:" + dKey]) {
+      return;
+    }
+
+    var prevAct = prev ? parseOptionalActualCorners_(prev.actualCorners) : null;
+    var prevUpd = (prev && prev.updatedAt) ? String(prev.updatedAt) : "";
+    var incUpd = r.updatedAt ? String(r.updatedAt) : "";
     var clearActual = Boolean(r.clearActual);
-    var finalAct = clearActual
-      ? null
-      : (incomingAct !== null ? incomingAct : (prev ? parseOptionalActualCorners_(prev.actualCorners) : null));
+
+    var finalAct = null;
+    var rowUpd = prevUpd || nowIso;
+    if (clearActual) {
+      finalAct = null;
+      rowUpd = incUpd || nowIso;
+    } else if (incomingAct !== null && prevAct !== null) {
+      if (prevUpd && incUpd && prevUpd > incUpd) {
+        finalAct = prevAct;
+        rowUpd = prevUpd;
+      } else if (incomingAct !== prevAct) {
+        finalAct = incomingAct;
+        rowUpd = incUpd || nowIso;
+      } else {
+        finalAct = incomingAct;
+        rowUpd = incUpd || prevUpd || nowIso;
+      }
+    } else if (incomingAct !== null) {
+      finalAct = incomingAct;
+      rowUpd = incUpd || nowIso;
+    } else if (prevAct !== null) {
+      finalAct = prevAct;
+      rowUpd = prevUpd || nowIso;
+    } else if (!prev) {
+      rowUpd = incUpd || nowIso;
+    }
 
     var expLam = Number(r.expLambda || r.savedLambda || (prev && prev.expLambda) || 9.5);
     var scanL = Number(r.scanLine || (prev && prev.scanLine) || 9.5);
     var fairL = Number(r.fairLine || (prev && prev.fairLine) || 9.5);
     var mSide = String(r.modelSide || (prev && prev.modelSide) || "OVER").toUpperCase();
     var mProb = Number(r.modelProbPct || (prev && prev.modelProbPct) || 50);
-    var tier = String(r.tier || (prev && prev.tier) || "Pass");
-    var resTxt = String(r.result || "");
-    if (!resTxt) {
-      if (finalAct === null) {
-        resTxt = "Pending";
-      } else if (Math.abs(finalAct - scanL) < 1e-9) {
-        resTxt = "PUSH";
-      } else {
-        var hit = (mSide === "OVER") ? (finalAct > scanL) : (finalAct < scanL);
-        resTxt = (tier !== "Pass") ? (hit ? "HIT" : "MISS") : (hit ? "PASS_LEAN_HIT" : "PASS_LEAN_MISS");
-      }
+    var tier = String(r.tier || (prev && prev.tier) || "Lean").trim();
+    var tierLow = tier.toLowerCase();
+    var isLeanTier = (!tierLow || tierLow === "lean" || tierLow === "pass" || tierLow.indexOf("lean") === 0 || tierLow.indexOf("<58") === 0);
+    var resTxt = "";
+    if (finalAct === null) {
+      resTxt = "Pending";
+    } else if (Math.abs(finalAct - scanL) < 1e-9) {
+      resTxt = "PUSH";
+    } else {
+      var hit = (mSide === "OVER") ? (finalAct > scanL) : (finalAct < scanL);
+      resTxt = !isLeanTier ? (hit ? "HIT" : "MISS") : (hit ? "LEAN_HIT" : "LEAN_MISS");
     }
 
     byId[id] = {
@@ -1361,24 +1421,120 @@ function pushPastBacktestToSheet(incomingRows) {
       actualCorners: finalAct,
       result: resTxt,
       errorVsLambda: finalAct !== null ? Number((finalAct - expLam).toFixed(2)) : "",
-      updatedAt: nowIso
+      updatedAt: rowUpd
     };
     dedupToId[dKey] = id;
     upserted++;
   });
 
+  if (deletedMapChanged) saveDeletedPastMap_(deletedMap);
   var list = Object.keys(byId).map(function (k) { return byId[k]; });
   var saved = writePastBacktestRows_(list);
-  return { ok: true, version: VERSION, upserted: upserted, count: saved.length, rows: saved };
+  return { ok: true, version: VERSION, upserted: upserted, count: saved.length, rows: saved, deletedPastIds: getDeletedPastIdsList_() };
+}
+
+function loadDeletedPastMap_() {
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty(PROP_DELETED_PAST) || "{}";
+    var obj = JSON.parse(raw);
+    return (obj && typeof obj === "object") ? obj : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveDeletedPastMap_(mapObj) {
+  try {
+    var cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+    var pairs = [];
+    Object.keys(mapObj || {}).forEach(function (k) {
+      var ts = Number(mapObj[k] || 0);
+      if (ts >= cutoff) pairs.push({ k: k, ts: ts });
+    });
+    pairs.sort(function (a, b) { return b.ts - a.ts; });
+    var pruned = {};
+    for (var i = 0; i < Math.min(pairs.length, 400); i++) {
+      pruned[pairs[i].k] = pairs[i].ts;
+    }
+    PropertiesService.getScriptProperties().setProperty(PROP_DELETED_PAST, JSON.stringify(pruned));
+  } catch (e) {}
+}
+
+function getDeletedPastIdsList_() {
+  return Object.keys(loadDeletedPastMap_());
+}
+
+function removeDeletedPastKeys_(keysList) {
+  var m = loadDeletedPastMap_();
+  var changed = false;
+  (keysList || []).forEach(function (item) {
+    var k = (typeof item === "string") ? item : (item && item.id);
+    if (k && m[String(k).trim()]) {
+      delete m[String(k).trim()];
+      changed = true;
+    }
+    if (item && typeof item === "object" && item.home && item.away) {
+      var dk = "dedup:" + buildMatchDedupKey_(item);
+      if (m[dk]) {
+        delete m[dk];
+        changed = true;
+      }
+    }
+  });
+  if (changed) saveDeletedPastMap_(m);
 }
 
 function deletePastBacktestRows_(targetList) {
-  var removeSet = {};
+  var removeIdSet = {};
+  var removeDedupSet = {};
+  var m = loadDeletedPastMap_();
+  var nowMs = Date.now();
+  var mapChanged = false;
+
   (targetList || []).forEach(function (item) {
-    var id = (typeof item === "string") ? item : (item && item.id);
-    if (id) removeSet[String(id).trim()] = true;
+    if (typeof item === "string") {
+      var s = String(item).trim();
+      if (!s) return;
+      if (s.indexOf("dedup:") === 0) {
+        removeDedupSet[s.slice(6)] = true;
+      } else {
+        removeIdSet[s] = true;
+      }
+      m[s] = nowMs;
+      mapChanged = true;
+      return;
+    }
+    if (item && typeof item === "object") {
+      var id = String(item.id || "").trim();
+      if (id) {
+        removeIdSet[id] = true;
+        m[id] = nowMs;
+        mapChanged = true;
+      }
+      if (item.home && item.away) {
+        var dKey = buildMatchDedupKey_({
+          league: item.league || "",
+          dateGroup: normalizeDateGroupCell_(item.dateGroup, item.kickoffISO || ""),
+          home: item.home,
+          away: item.away
+        });
+        if (dKey) {
+          removeDedupSet[dKey] = true;
+          m["dedup:" + dKey] = nowMs;
+          mapChanged = true;
+        }
+      }
+    }
   });
-  var remaining = getPastBacktestRows_().filter(function (r) { return !removeSet[r.id]; });
+
+  if (mapChanged) saveDeletedPastMap_(m);
+
+  var remaining = getPastBacktestRows_().filter(function (r) {
+    if (removeIdSet[r.id]) return false;
+    var rDedup = buildMatchDedupKey_(r);
+    if (rDedup && removeDedupSet[rDedup]) return false;
+    return true;
+  });
   var saved = writePastBacktestRows_(remaining);
-  return { ok: true, version: VERSION, count: saved.length, rows: saved };
+  return { ok: true, version: VERSION, count: saved.length, rows: saved, deletedPastIds: getDeletedPastIdsList_() };
 }

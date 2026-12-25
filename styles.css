@@ -3777,7 +3777,7 @@ body {
   }
 }
 
-/* v85.22 Unified Bet Ledger UI */
+/* v85.27 Unified Bet Ledger UI */
 .ledger-cal-body { padding: 10px 12px 12px; border-top: 1px solid var(--border); }
 .ledger-table td.ledger-match-td { text-align: left; }
 .ledger-match-title { font-weight: 600; color: var(--text); font-size: 0.82rem; }
@@ -3795,7 +3795,7 @@ body {
 .trk-card.trk-won { box-shadow: inset 3px 0 0 #10b981; }
 .trk-card.trk-lost { box-shadow: inset 3px 0 0 #f43f5e; }
 
-/* v85.22 Compact Header & Separated Sheet Tabs */
+/* v85.27 Compact Header & Separated Sheet Tabs */
 .topbar-workspace {
   padding: 7px 12px;
   gap: 8px;
@@ -3868,7 +3868,7 @@ body {
   }
 }
 
-/* v85.22 Separate Sheet Sync & Live API Sync Timestamps */
+/* v85.27 Separate Sheet Sync & Live API Sync Timestamps */
 .last-sync-badge {
   display: inline-flex;
   align-items: center;
@@ -3883,7 +3883,7 @@ body {
   font-weight: 600;
 }
 
-/* v85.22 Tombstone Delete Guard & API Health Badge */
+/* v85.27 Tombstone Delete Guard & API Health Badge */
 .api-health-badge {
   display: inline-flex;
   align-items: center;
@@ -3912,7 +3912,7 @@ body {
   color: #fb7185;
 }
 
-/* v85.22 Delta Sync, Estimated (*) Warning Badge & Smart Paste Helpers */
+/* v85.27 Delta Sync, Estimated (*) Warning Badge & Smart Paste Helpers */
 .est-warn-badge {
   display: inline-flex;
   align-items: center;
@@ -3925,4 +3925,146 @@ body {
   color: #fde68a;
   margin-left: 5px;
   vertical-align: middle;
+}
+
+/* v85.27 Signal 70 (.cotw-card) UNDER / OVER Direction Theme */
+.cotw-card.cotw-card--under {
+  border-color: rgba(244, 63, 94, 0.32);
+  border-left: 3px solid #f43f5e;
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.11), var(--panel-2));
+}
+.cotw-card.cotw-card--under:hover {
+  border-color: #fb7185;
+  border-left-color: #f43f5e;
+}
+.cotw-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.73rem;
+}
+.cotw-pick--under {
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.16);
+  border: 1px solid rgba(244, 63, 94, 0.42);
+}
+
+.cotw-card.cotw-card--over {
+  border-color: rgba(16, 185, 129, 0.32);
+  border-left: 3px solid #10b981;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.10), var(--panel-2));
+}
+.cotw-card.cotw-card--over:hover {
+  border-color: #34d399;
+  border-left-color: #10b981;
+}
+.cotw-pick--over {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+}
+
+/* v85.27 Backtest Schedule Hide/Delete, Restore Hidden & Signal 70 Focus Stepper */
+.past-res-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.past-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.past-del-btn:hover {
+  background: rgba(244, 63, 94, 0.14);
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.45);
+}
+#restoreHiddenPastBtn {
+  border-color: rgba(251, 191, 36, 0.40);
+  color: #fcd34d;
+}
+#restoreHiddenPastBtn:hover {
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.65);
+}
+.cotw-grid.is-focus-mode {
+  grid-template-columns: 1fr;
+}
+.cotw-focus-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  margin-bottom: 2px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.cotw-focus-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cotw-step-ind {
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  min-width: 36px;
+  text-align: center;
+}
+.cotw-step-btn {
+  padding: 2px 8px !important;
+  line-height: 1.1;
+}
+
+/* v85.27 Full Over/Under Prediction Badges: ≥58% Solid Picks vs <58% Dashed Leans */
+.pick-over-lean {
+  background: rgba(16, 185, 129, 0.11);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.34);
+}
+.pick-under-lean {
+  background: rgba(244, 63, 94, 0.10);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.32);
+}
+.pick-badge.pick-sub58 {
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.02);
+}
+.pick-badge.pick-sub58 .lean-prefix {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.pick-badge.pick-sub58-over {
+  color: rgba(110, 231, 183, 0.86);
+  border: 1px dashed rgba(16, 185, 129, 0.28);
+}
+.pick-badge.pick-sub58-under {
+  color: rgba(253, 164, 175, 0.86);
+  border: 1px dashed rgba(244, 63, 94, 0.28);
+}
+.past-verdict-pill.past-lean-hit {
+  color: rgba(110, 231, 183, 0.9);
+  border-color: rgba(16, 185, 129, 0.28);
+  background: rgba(16, 185, 129, 0.07);
+}
+.past-verdict-pill.past-lean-miss {
+  color: rgba(253, 164, 175, 0.9);
+  border-color: rgba(244, 63, 94, 0.28);
+  background: rgba(244, 63, 94, 0.07);
 }

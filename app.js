@@ -14,12 +14,48 @@
   const BACKUP_META_KEY = "corneredge_last_backup_v1";
   const API_URL_KEY = "corneredge_api_url_v1";
   const API_CACHE_KEY = "corneredge_api_fixtures_v1";
-  const APP_VERSION = "v85.22";
+  const LAST_SYNC_MS_KEY = "corneredge_last_sync_ms_v1";
+  const LAST_API_SYNC_MS_KEY = "corneredge_last_api_sync_ms_v1";
+  const TOMBSTONE_LOGS_KEY = "corneredge_tombstone_logs_v1";
+  const DELTA_SYNC_META_KEY = "corneredge_delta_sync_meta_v1";
+  const TOMBSTONE_PAST_KEY = "corneredge_tombstone_past_v1";
+  const API_HEALTH_KEY = "corneredge_api_health_v1";
+  const AUTO_TUNE_STORAGE_KEY = "corneredge_past_autotune_v1";
+  const APP_VERSION = "v85.27";
   const PATCH_LOG = [
+    {
+      version: "v85.27",
+      date: "2026-12-26",
+      tag: "Latest",
+      items: [
+        "<strong>Full Over/Under Direction Predictions (Lean OVER / Lean UNDER):</strong> Replaced generic <code>Pass</code> labels on sub-58% matches with directional <code>Lean OVER</code> / <code>Lean UNDER</code> pills (dashed subtle border, soft mint/coral text, no <code>&ge;odds</code> target) so every fixture displays its model prediction while keeping <code>&ge;58%</code> Picks visually distinct.",
+        "<strong>Unified Filters, EV &amp; Backtest Grading:</strong> Updated <code>Hide Pass</code> to <code>Hide Lean</code>, unlocked <code>Over Only</code> / <code>Under Only</code> filters to cover all matches (combinable with <code>Hide Lean</code>), updated EV/Backtest tiers to <code>&lt;58% LEAN</code> &amp; <code>Lean Hit / Lean Miss</code>, and preserved backward compatibility with legacy <code>Pass</code> rows in Google Sheets."
+      ]
+    },
+    {
+      version: "v85.26",
+      date: "2026-12-26",
+      tag: "Backtest &amp; Sync",
+      items: [
+        "<strong>Backtest Hide/Delete (&times;) for All Matches &amp; 1-Click Restore:</strong> Enabled <code>&times;</code> on API Schedule and custom Backtest matches with cross-device <code>deletedPastIds</code> sync, instant Auto-Tune recalibration, 2-way <code>Past_Backtest</code> row deletion, and a contextual <code>&#8634; Restore Hidden</code> button.",
+        "<strong>Timestamp-Aware Backtest Sync &amp; Sheet Write Lock:</strong> Added <code>updatedAt</code> conflict resolution for <code>Actual Corners</code> edits across devices and <code>LockService</code> concurrency protection in <code>Matchlog&amp;Past.gs</code>.",
+        "<strong>Signal 70 Focus Stepper &amp; ICT Matchday Window:</strong> Upgraded Signal 70 <code>Focus</code> mode with <code>&#9664; 1 / N &#9654;</code> navigation, aligned API-Football 2-day fetches to <code>Asia/Bangkok</code> dates, and added A-League team aliases."
+      ]
+    },
+    {
+      version: "v85.25",
+      date: "2026-12-25",
+      tag: "UI &amp; Bugfix",
+      items: [
+        "<strong>Signal 70 Direction Theme (UNDER = Red / OVER = Emerald):</strong> Styled <code>.cotw-card--under</code> with coral-red left accent, subtle red card tint, and <code>▼ UNDER</code> pill, while <code>.cotw-card--over</code> uses emerald-teal with <code>▲ OVER</code>.",
+        "<strong>Fixed JS IIFE Syntax Regression:</strong> Removed stray closing brace from v85.24 that halted <code>app.js</code> initialization and hid fixtures.",
+        "<strong>A-League 2-Day Window &amp; Cross-Device Tombstones:</strong> Preserved 2-day API-Football lookahead and <code>deletedPastIds</code> / <code>deletedLogIds</code> forwarding in <code>Matchlog&amp;Past.gs</code>."
+      ]
+    },
     {
       version: "v85.15",
       date: "2026-12-24",
-      tag: "Latest",
+      tag: "UI &amp; Sync",
       items: [ "<strong>Fixed Tab Switching &amp; Vertical Stacking Bug:</strong> Restored isolated sheet switching across <code>#secConfidentWeek</code>, <code>#secFixtures</code>, <code>main.main-grid</code>, <code>#secPast</code>, and <code>#secTracker</code> so <code>Analysis &amp; Fixtures</code>, <code>Backtest</code>, and <code>Bet Ledger</code> never stack on top of each other.", "<strong>Compact Separated Sheet Tabs:</strong> Slimmer top workspace bar with separated sheet-tab buttons and synchronized mobile navigation state.", "<strong>Safe 2-Way Sheet Sync Guard:</strong> Prevented full Smart Sync from clearing <code>Actual Corners</code> entered directly in Google Sheets (<code>Past_Backtest</code>) and added timestamp-aware <code>MatchLog</code> status sync."
       ]
     },
@@ -282,6 +318,7 @@
     pastBody: document.getElementById("pastBody"),
     pastCards: document.getElementById("pastCards"),
     toggleAddPastBtn: document.getElementById("toggleAddPastBtn"),
+    restoreHiddenPastBtn: document.getElementById("restoreHiddenPastBtn"),
     pastAddBox: document.getElementById("pastAddBox"),
     pastAddDate: document.getElementById("pastAddDate"),
     pastAddLeague: document.getElementById("pastAddLeague"),
@@ -376,6 +413,7 @@
 
   let cotwHidden = false;
   let cotwTabMode = false;
+  let cotwFocusIdx = 0;
   try {
     const p = JSON.parse(localStorage.getItem(COTW_KEY) || "{}");
     cotwHidden = Boolean(p.hidden);
@@ -1143,7 +1181,7 @@
         ? `<span class="ev-tier-badge ev-tier-hot">70%+ CORE</span>`
         : modelPctNum >= 58
         ? `<span class="ev-tier-badge ev-tier-ok">58%+ PICK</span>`
-        : `<span class="ev-tier-badge ev-tier-pass">&lt;58% PASS</span>`;
+        : `<span class="ev-tier-badge ev-tier-pass">&lt;58% LEAN</span>`;
 
     els.evModelProb.innerHTML = `${modelPct}%${tierHtml}`;
     els.evModelSub.textContent = pPush > 0.001
@@ -1264,7 +1302,7 @@
   }
 
   // --- Database & Domestic Cup Fallback Lookup (with Fuzzy API Team Matching + Local Overrides) ---
-  const TEAM_ALIASES = { "man city": "manchester city", "man united": "manchester united", "man utd": "manchester united", "spurs": "tottenham hotspur", "tottenham": "tottenham hotspur", "wolves": "wolverhampton wanderers", "brighton": "brighton hove albion", "brighton hove": "brighton hove albion", "newcastle": "newcastle united", "nottingham": "nottingham forest", "nottm forest": "nottingham forest", "bournemouth": "afc bournemouth", "west ham": "west ham united", "leeds": "leeds united", "ipswich": "ipswich town", "coventry": "coventry city", "hull": "hull city", "bayern": "bayern munchen", "bayern munich": "bayern munchen", "leverkusen": "bayer 04 leverkusen", "bayer leverkusen": "bayer 04 leverkusen", "dortmund": "borussia dortmund", "gladbach": "borussia monchengladbach", "mgladbach": "borussia monchengladbach", "frankfurt": "eintracht frankfurt", "stuttgart": "vfb stuttgart", "leipzig": "rb leipzig", "freiburg": "sc freiburg", "mainz": "fsv mainz 05", "koln": "fc koln", "cologne": "fc koln", "bremen": "sv werder bremen", "werder": "sv werder bremen", "union berlin": "fc union berlin", "inter": "inter milan", "internazionale": "inter milan", "milan": "ac milan", "roma": "as roma", "psg": "paris saint germain", "paris sg": "paris saint germain", "marseille": "olympique de marseille", "lyon": "olympique lyonnais", "lille": "losc lille", "monaco": "as monaco", "rennes": "stade rennais", "brest": "stade brestois 29", "atletico": "atletico madrid", "atleti": "atletico madrid", "athletic": "athletic bilbao", "athletic club": "athletic bilbao", "betis": "real betis", "sociedad": "real sociedad", "celta": "celta vigo", "alaves": "deportivo alaves", "ajax": "afc ajax", "psv": "psv eindhoven", "benfica": "sl benfica", "porto": "fc porto", "sporting": "sporting cp", "braga": "sc braga",
+  const TEAM_ALIASES = { "man city": "manchester city", "man united": "manchester united", "man utd": "manchester united", "spurs": "tottenham hotspur", "tottenham": "tottenham hotspur", "wolves": "wolverhampton wanderers", "brighton": "brighton hove albion", "brighton hove": "brighton hove albion", "newcastle": "newcastle united", "nottingham": "nottingham forest", "nottm forest": "nottingham forest", "bournemouth": "afc bournemouth", "west ham": "west ham united", "leeds": "leeds united", "ipswich": "ipswich town", "coventry": "coventry city", "hull": "hull city", "bayern": "bayern munchen", "bayern munich": "bayern munchen", "leverkusen": "bayer 04 leverkusen", "bayer leverkusen": "bayer 04 leverkusen", "dortmund": "borussia dortmund", "gladbach": "borussia monchengladbach", "mgladbach": "borussia monchengladbach", "frankfurt": "eintracht frankfurt", "stuttgart": "vfb stuttgart", "leipzig": "rb leipzig", "freiburg": "sc freiburg", "mainz": "fsv mainz 05", "koln": "fc koln", "cologne": "fc koln", "bremen": "sv werder bremen", "werder": "sv werder bremen", "union berlin": "fc union berlin", "inter": "inter milan", "internazionale": "inter milan", "milan": "ac milan", "roma": "as roma", "psg": "paris saint germain", "paris sg": "paris saint germain", "marseille": "olympique de marseille", "lyon": "olympique lyonnais", "lille": "losc lille", "monaco": "as monaco", "rennes": "stade rennais", "brest": "stade brestois 29", "atletico": "atletico madrid", "atleti": "atletico madrid", "athletic": "athletic bilbao", "athletic club": "athletic bilbao", "betis": "real betis", "sociedad": "real sociedad", "celta": "celta vigo", "alaves": "deportivo alaves", "ajax": "afc ajax", "psv": "psv eindhoven", "benfica": "sl benfica", "porto": "fc porto", "sporting": "sporting cp", "braga": "sc braga", "ws wanderers": "western sydney wanderers", "wsw": "western sydney wanderers", "western sydney": "western sydney wanderers", "central coast": "central coast mariners", "cc mariners": "central coast mariners", "mariners": "central coast mariners", "melbourne vic": "melbourne victory", "victory": "melbourne victory", "wellington": "wellington phoenix", "phoenix": "wellington phoenix", "nix": "wellington phoenix", "adelaide": "adelaide united", "adelaide utd": "adelaide united", "brisbane": "brisbane roar", "roar": "brisbane roar", "perth": "perth glory", "glory": "perth glory", "jets": "newcastle jets",
   };
 
   function normTeamLookup(name) {
@@ -1475,12 +1513,24 @@
   }
 
   function renderSignalBadge(signal) {
-    if (!signal || !signal.isPick) {
-      return `<span class="pick-pass">Pass</span>`;
+    if (!signal) {
+      return `<span class="pick-pass">-</span>`;
     }
     const dir = signal.side === "over" ? "OVER" : "UNDER";
     const lineTxt = Number(signal.line || activeScanLine).toFixed(1);
-    const pct = (signal.prob * 100).toFixed(1) + "%";
+    const pct = ((signal.prob || 0.5) * 100).toFixed(1) + "%";
+    const nlHtml = signal.pPush > 0.001
+      ? `<span class="push-nl-tag" title="No-Loss (Win + Push @ ${lineTxt}): ${(signal.pNoLoss * 100).toFixed(1)}% | Push: ${(signal.pPush * 100).toFixed(1)}%">NL ${(signal.pNoLoss * 100).toFixed(0)}%</span>`
+      : "";
+    if (!signal.isPick) {
+      const subCls = signal.side === "over" ? "pick-sub58-over" : "pick-sub58-under";
+      return `
+        <span class="pick-badge pick-sub58 ${subCls}" title="Model lean (${dir} ${lineTxt} @ ${pct} — below 58% actionable pick threshold)">
+          <span class="lean-prefix">Lean</span>
+          <span>${dir} ${lineTxt} &middot; ${pct}</span>
+          ${nlHtml}
+        </span> `;
+    }
     const minOdds = formatOdds(signal.prob);
     const cls =
       signal.side === "over"
@@ -1492,9 +1542,6 @@
         : "pick-under-lean";
     const hotCls = signal.isHot70 ? " pick-hot70" : "";
     const hotDot = signal.isHot70 ? `<span class="hot70-dot" title="High confidence ≥70%"></span>` : "";
-    const nlHtml = signal.pPush > 0.001
-      ? `<span class="push-nl-tag" title="No-Loss (Win + Push @ ${lineTxt}): ${(signal.pNoLoss * 100).toFixed(1)}% | Push: ${(signal.pPush * 100).toFixed(1)}%">NL ${(signal.pNoLoss * 100).toFixed(0)}%</span>`
-      : "";
     return `
       <span class="pick-badge ${cls}${hotCls}">
         <span>${dir} ${lineTxt} · ${pct}${hotDot}</span>
@@ -1692,25 +1739,44 @@
 
     els.cotwCountBadge.innerHTML = `<strong>${picks.length}</strong> picks`;
 
+    els.cotwCards.classList.toggle("is-focus-mode", Boolean(cotwTabMode));
+
     if (picks.length === 0) {
       els.cotwCards.innerHTML = `<div class="hint">No ≥70% verified (*) picks in current window.</div>`;
       return;
     }
 
-    const visiblePicks = cotwTabMode ? picks.slice(0, 1) : picks;
-    els.cotwCards.innerHTML = visiblePicks
+    if (cotwFocusIdx >= picks.length || cotwFocusIdx < 0) {
+      cotwFocusIdx = 0;
+    }
+    const visiblePicks = cotwTabMode ? [picks[cotwFocusIdx]] : picks;
+    const focusNavHtml = (cotwTabMode && picks.length > 1)
+      ? `<div class="cotw-focus-bar">
+           <span>Focus Pick <strong>#${cotwFocusIdx + 1}</strong> of ${picks.length} (sorted by confidence)</span>
+           <div class="cotw-focus-nav">
+             <button type="button" class="btn btn-secondary btn-xs cotw-step-btn" data-cotw-step="-1" title="Previous Signal 70 pick" aria-label="Previous Signal 70 pick">&#9664;</button>
+             <span class="cotw-step-ind">${cotwFocusIdx + 1} / ${picks.length}</span>
+             <button type="button" class="btn btn-secondary btn-xs cotw-step-btn" data-cotw-step="1" title="Next Signal 70 pick" aria-label="Next Signal 70 pick">&#9654;</button>
+           </div>
+         </div>`
+      : "";
+    els.cotwCards.innerHTML = focusNavHtml + visiblePicks
       .map(({ fx, lg, totalLambda, signal }) => {
-        const dir = signal.side === "over" ? "OVER" : "UNDER";
+        const isOver = signal.side === "over";
+        const dir = isOver ? "OVER" : "UNDER";
+        const sideCardCls = isOver ? "cotw-card--over" : "cotw-card--under";
+        const sidePickCls = isOver ? "cotw-pick cotw-pick--over" : "cotw-pick cotw-pick--under";
+        const arrow = isOver ? "▲" : "▼";
         const pct = (signal.prob * 100).toFixed(1) + "%";
         return `
-          <div class="cotw-card" data-id="${escapeHtml(fx.id)}">
+          <div class="cotw-card ${sideCardCls}" data-id="${escapeHtml(fx.id)}" data-side="${dir}">
             <div class="cotw-card-top">
               <span>${renderLeagueMiniFlag(fx.league, lg)} ${escapeHtml(fx.thaiDate)} <strong>${escapeHtml(fx.thaiTime)}</strong></span>
               <span>λ ${totalLambda.toFixed(2)}</span>
             </div>
             <div class="cotw-teams">${escapeHtml(fx.home)} vs ${escapeHtml(fx.away)}</div>
             <div class="cotw-foot">
-              <span class="text-pos">🔥 ${dir} ${activeScanLine.toFixed(1)} · ${pct}</span>
+              <span class="${sidePickCls}">🔥 ${arrow} ${dir} ${activeScanLine.toFixed(1)} · ${pct}</span>
               <span class="hint">Tap to analyze</span>
             </div>
           </div> `;
@@ -1764,9 +1830,9 @@
     } else if (activeSignalFilter === "hot70") {
       rows = rows.filter((r) => r.signal.isHot70);
     } else if (activeSignalFilter === "over") {
-      rows = rows.filter((r) => r.signal.isPick && r.signal.side === "over");
+      rows = rows.filter((r) => r.signal && r.signal.side === "over");
     } else if (activeSignalFilter === "under") {
-      rows = rows.filter((r) => r.signal.isPick && r.signal.side === "under");
+      rows = rows.filter((r) => r.signal && r.signal.side === "under");
     }
 
     const dirSign = activeSortDir === "asc" ? 1 : -1;
@@ -1836,7 +1902,7 @@
       }
       if (hidePass) {
         filterCount++;
-        chips.push(`<span class="af-chip">Hide Pass</span>`);
+        chips.push(`<span class="af-chip">Hide Lean</span>`);
       }
       if (hideEstimated) {
         filterCount++;
@@ -2042,16 +2108,44 @@
     return isoStr || "-";
   }
 
+  function buildPastMatchDedupKey(fxLike) {
+    if (!fxLike || !fxLike.home || !fxLike.away) return "";
+    const lg = mapApiLeagueId(fxLike.league || "epl");
+    const dg = String(fxLike.dateGroup || "").trim().slice(0, 10);
+    const h = normTeamLookup(fxLike.home);
+    const a = normTeamLookup(fxLike.away);
+    if (!h || !a) return "";
+    return `${lg}|${dg}|${h}|${a}`;
+  }
+
+  function isPastMatchTombstoned(id, fxLike, tombstoneMap = null) {
+    const mapObj = tombstoneMap || loadTombstoneMap(TOMBSTONE_PAST_KEY);
+    const cleanId = String(id || (fxLike && fxLike.id) || "").trim();
+    if (cleanId && mapObj[cleanId]) return true;
+    const dKey = buildPastMatchDedupKey(fxLike);
+    if (dKey && mapObj[`dedup:${dKey}`]) return true;
+    return false;
+  }
+
+  function getHiddenScheduleMatches() {
+    const deletedPastMap = loadTombstoneMap(TOMBSTONE_PAST_KEY);
+    const scheduleList = D.UPCOMING_FIXTURES || [];
+    return scheduleList.filter((fx) => fx && fx.id && isPastMatchTombstoned(fx.id, fx, deletedPastMap));
+  }
+
   function buildPastDataset(state, nowMs = Date.now()) {
     const store = loadPastStore();
     const entries = store.entries || {};
+    const deletedPastMap = loadTombstoneMap(TOMBSTONE_PAST_KEY);
     const scheduleList = D.UPCOMING_FIXTURES || [];
     const scheduleIds = new Set();
     const combined = [];
     const refLine = activeScanLine;
 
     scheduleList.forEach((fx) => {
+      if (!fx || !fx.id) return;
       scheduleIds.add(fx.id);
+      if (isPastMatchTombstoned(fx.id, fx, deletedPastMap)) return;
       const saved = entries[fx.id];
       combined.push({
         fx,
@@ -2064,6 +2158,7 @@
       if (scheduleIds.has(id)) return;
       const saved = entries[id];
       if (!saved || !saved.home || !saved.away) return;
+      if (isPastMatchTombstoned(id, saved, deletedPastMap)) return;
       combined.push({
         fx: {
           id,
@@ -2136,19 +2231,20 @@
   }
 
   function renderPastModelCell(item) {
-    const sig = item.signal;
-    if (sig && sig.isPick) {
-      return renderSignalBadge(sig);
+    if (item && item.signal) {
+      return renderSignalBadge(item.signal);
     }
-    const dir = item.leanSide === "over" ? "O" : "U";
-    const pct = ((sig ? sig.prob : 0.5) * 100).toFixed(1) + "%";
-    return `<span class="past-lean-pass">Pass &middot; Lean ${dir} ${pct}</span>`;
+    const isOver = item && item.leanSide === "over";
+    const dir = isOver ? "OVER" : "UNDER";
+    const subCls = isOver ? "pick-sub58-over" : "pick-sub58-under";
+    return `<span class="pick-badge pick-sub58 ${subCls}"><span class="lean-prefix">Lean</span><span>${dir} &middot; 50.0%</span></span>`;
   }
 
   function renderPastResultHtml(item) {
-    const delBtn = item.isCustom
-      ? `<button type="button" class="past-del-btn" data-past-del="${escapeHtml(item.fx.id)}" title="Remove custom match">&times;</button>`
-      : "";
+    const delTitle = item.isCustom
+      ? "Remove custom match & delete from Past_Backtest"
+      : "Hide/remove match from Backtest & delete from Past_Backtest";
+    const delBtn = `<button type="button" class="past-del-btn" data-past-del="${escapeHtml(item.fx.id)}" title="${delTitle}" aria-label="${delTitle}">&times;</button>`;
     if (!item.hasActual) {
       return `<div class="past-res-wrap"><span class="hint">Pending</span>${delBtn}</div>`;
     }
@@ -2162,8 +2258,9 @@
       const txt = item.leanHit ? "HIT" : "MISS";
       return `<div class="past-res-wrap"><span class="past-verdict-pill ${cls}">${txt}</span>${errHtml}${delBtn}</div>`;
     }
-    const leanTxt = item.leanHit ? "Pass · Lean Hit" : "Pass · Lean Miss";
-    return `<div class="past-res-wrap"><span class="past-verdict-pill past-lean-tag">${leanTxt}</span>${errHtml}${delBtn}</div>`;
+    const leanTxt = item.leanHit ? "Lean Hit" : "Lean Miss";
+    const leanVerdictCls = item.leanHit ? "past-lean-tag past-lean-hit" : "past-lean-tag past-lean-miss";
+    return `<div class="past-res-wrap"><span class="past-verdict-pill ${leanVerdictCls}">${leanTxt}</span>${errHtml}${delBtn}</div>`;
   }
 
   function renderPastLeagueBreakdown(gradedItems) {
@@ -2237,6 +2334,15 @@
 
     if (els.pastModelColHeader) {
       els.pastModelColHeader.textContent = `Model @ ${lineTxt}`;
+    }
+    if (els.restoreHiddenPastBtn) {
+      const hiddenSched = getHiddenScheduleMatches();
+      if (hiddenSched.length > 0) {
+        els.restoreHiddenPastBtn.style.display = "";
+        els.restoreHiddenPastBtn.innerHTML = `&#8634; Restore Hidden (${hiddenSched.length})`;
+      } else {
+        els.restoreHiddenPastBtn.style.display = "none";
+      }
     }
     if (els.topPastCountBadge) {
       els.topPastCountBadge.textContent = String(graded.length);
@@ -2469,9 +2575,11 @@
     const schedFx = (D.UPCOMING_FIXTURES || []).find((f) => f.id === fxId);
     const existing = store.entries[fxId];
 
+    const nowIso = new Date().toISOString();
     if (trimmed === "") {
       if (existing && existing.isCustom) {
         existing.actualCorners = null;
+        existing.updatedAt = nowIso;
       } else {
         delete store.entries[fxId];
       }
@@ -2503,6 +2611,7 @@
         isCustom: Boolean(existing && existing.isCustom),
         savedLambda: row ? Number(row.totalLambda.toFixed(2)) : (existing ? existing.savedLambda : 9.5),
         savedOver95: row ? Number(row.signal.pLineOver.toFixed(4)) : (existing ? existing.savedOver95 : 0.5),
+        updatedAt: nowIso,
       };
     }
 
@@ -2535,12 +2644,14 @@
     ];
     const lines = [headers.join(",")];
     exportList.forEach((it) => {
-      const tier = it.signal.isHot70 ? "70%+" : it.signal.isPick ? "58%+" : "Pass";
+      const tier = it.signal.isHot70 ? "70%+" : it.signal.isPick ? "58%+" : "Lean";
       const result = !it.hasActual
         ? "Pending"
+        : it.leanHit === null
+        ? "PUSH"
         : it.signal.isPick
         ? (it.leanHit ? "HIT" : "MISS")
-        : (it.leanHit ? "PASS_LEAN_HIT" : "PASS_LEAN_MISS");
+        : (it.leanHit ? "LEAN_HIT" : "LEAN_MISS");
       const rowVals = [
         it.fx.id,
         it.fx.dateGroup || "",
@@ -2617,7 +2728,11 @@
       }
 
       if (imported > 0) {
+        Object.values(store.entries || {}).forEach((entry) => {
+          if (entry && entry.id) clearDeletedPastTombstone(entry.id, entry);
+        });
         savePastStore(store);
+        recomputePastCalibrationModel();
         renderPast();
       }
     };
@@ -2670,7 +2785,7 @@
       return;
     }
     const buckets = [
-      { label: "<58% Pass", min: 0, max: 58, items: [] },
+      { label: "<58% Lean", min: 0, max: 58, items: [] },
       { label: "58–64.9% Pick", min: 58, max: 65, items: [] },
       { label: "65–69.9% Strong", min: 65, max: 70, items: [] },
       { label: "70%+ Signal 70", min: 70, max: 101, items: [] },
@@ -3820,6 +3935,7 @@
   if (els.cotwViewTabBtn) {
     els.cotwViewTabBtn.addEventListener("click", () => {
       cotwTabMode = true;
+      cotwFocusIdx = 0;
       saveCotwPrefs();
       applyCotwLayout();
       renderConfidentOfWeek(readState());
@@ -3827,6 +3943,16 @@
   }
   if (els.cotwCards) {
     els.cotwCards.addEventListener("click", (e) => {
+      const stepBtn = e.target.closest("[data-cotw-step]");
+      if (stepBtn) {
+        e.stopPropagation();
+        const delta = Number(stepBtn.dataset.cotwStep || 0);
+        const totalTxt = els.cotwCountBadge ? parseInt(els.cotwCountBadge.textContent || "1", 10) : 1;
+        const n = Math.max(1, Number.isFinite(totalTxt) ? totalTxt : 1);
+        cotwFocusIdx = ((cotwFocusIdx + delta) % n + n) % n;
+        renderConfidentOfWeek(readState());
+        return;
+      }
       const card = e.target.closest(".cotw-card");
       if (!card || !card.dataset.id) return;
       loadFixture(card.dataset.id, true);
@@ -4142,6 +4268,8 @@
       dbOverrides: loadDbOverrides(),
       past: loadPastStore(),
       logs: loadLogs(),
+      deletedPastTombstones: loadTombstoneMap(TOMBSTONE_PAST_KEY),
+      deletedLogTombstones: loadTombstoneMap(TOMBSTONE_LOGS_KEY),
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -4554,7 +4682,9 @@
         isCustom: true,
         savedLambda: row ? Number(row.totalLambda.toFixed(2)) : 9.5,
         savedOver95: row ? Number(row.signal.pLineOver.toFixed(4)) : 0.5,
+        updatedAt: new Date().toISOString(),
       };
+      clearDeletedPastTombstone(id, customFx);
       savePastStore(store);
       if (els.pastAddActual) els.pastAddActual.value = "";
       renderPast();
@@ -4597,10 +4727,31 @@
     container.addEventListener("click", (e) => {
       const delBtn = e.target.closest("[data-past-del]");
       if (delBtn && delBtn.dataset.pastDel) {
+        const delId = delBtn.dataset.pastDel;
         const store = loadPastStore();
-        delete store.entries[delBtn.dataset.pastDel];
+        const schedFx = (D.UPCOMING_FIXTURES || []).find((f) => f.id === delId);
+        const refFx = schedFx || store.entries[delId] || null;
+        recordDeletedPastTombstone(delId, refFx);
+        delete store.entries[delId];
+        if (refFx) {
+          const targetDedup = buildPastMatchDedupKey(refFx);
+          if (targetDedup) {
+            Object.keys(store.entries).forEach((k) => {
+              if (buildPastMatchDedupKey(store.entries[k]) === targetDedup) {
+                delete store.entries[k];
+              }
+            });
+          }
+        }
         savePastStore(store);
+        removePastDeltaHash(delId);
+        recomputePastCalibrationModel();
+        populateTeamDropdowns();
+        if (activeFixtureId) loadFixture(activeFixtureId, false);
+        else recalculate();
+        renderFixtures();
         renderPast();
+        deletePastRowFromSheet(delId, refFx);
         return;
       }
       const openBtn = e.target.closest("[data-past-open]");
@@ -4652,6 +4803,11 @@
       }
       disarmClearPastBtn();
       localStorage.removeItem(PAST_STORAGE_KEY);
+      recomputePastCalibrationModel();
+      populateTeamDropdowns();
+      if (activeFixtureId) loadFixture(activeFixtureId, false);
+      else recalculate();
+      renderFixtures();
       refreshSettingsDbMeta();
       renderPast();
     });
@@ -4954,6 +5110,7 @@
       if (!Array.isArray(fixturesList)) throw new Error("No fixtures found");
       const apiCnt = fixturesList.filter((x) => !String(x.id || "").startsWith("manual_")).length;
       const manCnt = fixturesList.length - apiCnt;
+      if (Array.isArray(data.deletedPastIds) && data.deletedPastIds.length > 0) mergeRemoteDeletedPastIds(data.deletedPastIds);
       if (Array.isArray(data.pastRows) && data.pastRows.length > 0) mergeRemotePastRows(data.pastRows, true);
       if (Array.isArray(data.matchLogs) && data.matchLogs.length > 0) mergeRemoteMatchLogs(data.matchLogs);
       const apiStampMs = Number(data.lastApiSyncMs || data.lastSyncMs || 0);
@@ -5178,13 +5335,7 @@
 
 
   // --- v85.8 Last Updated Badge, Bet Ledger <-> MatchLog, Backtest <-> Past_Backtest & Team/League Auto-Tune ---
-  const LAST_SYNC_MS_KEY = "corneredge_last_sync_ms_v1";
-  const LAST_API_SYNC_MS_KEY = "corneredge_last_api_sync_ms_v1";
-  const TOMBSTONE_LOGS_KEY = "corneredge_tombstone_logs_v1";
-  const DELTA_SYNC_META_KEY = "corneredge_delta_sync_meta_v1";
-  const TOMBSTONE_PAST_KEY = "corneredge_tombstone_past_v1";
-  const API_HEALTH_KEY = "corneredge_api_health_v1";
-  const AUTO_TUNE_STORAGE_KEY = "corneredge_past_autotune_v1";
+  // Storage keys hoisted to top of IIFE in v85.26
   let pastPushDebounceTimer = null;
 
   function formatShortIctTime(ms) {
@@ -5310,11 +5461,13 @@
     const store = loadPastStore();
     const entries = Object.values(store.entries || {});
     const state = readState();
+    const deletedPastMap = loadTombstoneMap(TOMBSTONE_PAST_KEY);
     const lgBuckets = new Map();
     const gradedMatches = [];
 
     entries.forEach((row) => {
       if (!row || !row.home || !row.away || !hasValidActualCorners(row.actualCorners)) return;
+      if (isPastMatchTombstoned(row.id, row, deletedPastMap)) return;
       const lid = mapApiLeagueId(row.league);
       const rawLam = computeRawBaselineLambda({ league: lid, home: row.home, away: row.away }, state) || Number(row.savedLambda || 9.5);
       if (!Number.isFinite(rawLam) || rawLam <= 0) return;
@@ -5401,19 +5554,21 @@
 
   function buildPastSheetPayloadRows(targetIds = null, allowExplicitClear = false) {
     const state = readState();
+    const storeEntries = (loadPastStore().entries) || {};
     const allItems = buildPastDataset(state);
     const idFilter = Array.isArray(targetIds) ? new Set(targetIds) : null;
     return allItems
       .filter((it) => (idFilter ? idFilter.has(it.fx.id) : (it.isFinished || it.hasActual || it.isCustom)))
       .map((it) => {
-        const tier = it.signal.isHot70 ? "70%+" : it.signal.isPick ? "58%+" : "Pass";
+        const savedEntry = storeEntries[it.fx.id] || null;
+        const tier = it.signal.isHot70 ? "70%+" : it.signal.isPick ? "58%+" : "Lean";
         const result = !it.hasActual
           ? "Pending"
           : it.leanHit === null
           ? "PUSH"
           : it.signal.isPick
           ? (it.leanHit ? "HIT" : "MISS")
-          : (it.leanHit ? "PASS_LEAN_HIT" : "PASS_LEAN_MISS");
+          : (it.leanHit ? "LEAN_HIT" : "LEAN_MISS");
         return {
           id: it.fx.id,
           dateGroup: it.fx.dateGroup || "",
@@ -5431,6 +5586,7 @@
           actualCorners: it.hasActual ? it.actualCorners : null,
           clearActual: Boolean(allowExplicitClear && idFilter && !it.hasActual),
           result,
+          updatedAt: (savedEntry && savedEntry.updatedAt) ? String(savedEntry.updatedAt) : "",
         };
       });
   }
@@ -5509,11 +5665,57 @@
     delete m[String(logId).trim()];
     saveTombstoneMap(TOMBSTONE_LOGS_KEY, m);
   }
-  function recordDeletedPastTombstone(pastId) {
+  function removePastDeltaHash(pastId) {
     if (!pastId) return;
+    try {
+      const meta = loadDeltaSyncMeta();
+      if (meta.pastHashes && meta.pastHashes[pastId] !== undefined) {
+        delete meta.pastHashes[pastId];
+        localStorage.setItem(DELTA_SYNC_META_KEY, JSON.stringify(meta));
+      }
+    } catch {}
+  }
+  function recordDeletedPastTombstone(pastId, fxLike = null) {
     const m = loadTombstoneMap(TOMBSTONE_PAST_KEY);
-    m[String(pastId).trim()] = Date.now();
+    const now = Date.now();
+    if (pastId) m[String(pastId).trim()] = now;
+    if (fxLike) {
+      const dKey = buildPastMatchDedupKey(fxLike);
+      if (dKey) m[`dedup:${dKey}`] = now;
+    }
     saveTombstoneMap(TOMBSTONE_PAST_KEY, m);
+  }
+  function clearDeletedPastTombstone(pastId, fxLike = null) {
+    const m = loadTombstoneMap(TOMBSTONE_PAST_KEY);
+    if (pastId) delete m[String(pastId).trim()];
+    if (fxLike) {
+      const dKey = buildPastMatchDedupKey(fxLike);
+      if (dKey) delete m[`dedup:${dKey}`];
+    }
+    saveTombstoneMap(TOMBSTONE_PAST_KEY, m);
+  }
+  function mergeRemoteDeletedPastIds(remoteIds) {
+    if (!Array.isArray(remoteIds) || remoteIds.length === 0) return 0;
+    const m = loadTombstoneMap(TOMBSTONE_PAST_KEY);
+    const store = loadPastStore();
+    const now = Date.now();
+    let added = 0;
+    remoteIds.forEach((rawKey) => {
+      const k = String(rawKey || "").trim();
+      if (!k) return;
+      if (!m[k]) {
+        m[k] = now;
+        added++;
+      }
+      if (store.entries && store.entries[k]) {
+        delete store.entries[k];
+      }
+    });
+    if (added > 0) {
+      saveTombstoneMap(TOMBSTONE_PAST_KEY, m);
+      savePastStore(store);
+    }
+    return added;
   }
   function setApiHealthBadge(state, label, titleText) {
     const el = document.getElementById("apiHealthBadge");
@@ -5536,13 +5738,26 @@
     remoteRows.forEach((r) => {
       if (!r || !r.home || !r.away) return;
       const id = String(r.id || `past_${r.dateGroup || ""}_${r.home}_${r.away}`).trim();
-      if (deletedPastMap[id]) return;
+      if (isPastMatchTombstoned(id, r, deletedPastMap)) return;
       const prev = store.entries[id];
-      const localHasAct = prev && hasValidActualCorners(prev.actualCorners);
+      const localHasAct = Boolean(prev && hasValidActualCorners(prev.actualCorners));
       const remoteHasAct = hasValidActualCorners(r.actualCorners);
-      const finalAct = localHasAct
-        ? Math.round(Number(prev.actualCorners))
-        : (remoteHasAct ? Math.round(Number(r.actualCorners)) : null);
+      const localUpd = (prev && prev.updatedAt) ? String(prev.updatedAt) : "";
+      const remoteUpd = r.updatedAt ? String(r.updatedAt) : "";
+
+      let finalAct = null;
+      let finalUpd = remoteUpd || localUpd || "";
+      if (localHasAct && remoteHasAct) {
+        const remoteIsNewer = Boolean(remoteUpd && (!localUpd || remoteUpd > localUpd));
+        finalAct = remoteIsNewer ? Math.round(Number(r.actualCorners)) : Math.round(Number(prev.actualCorners));
+        finalUpd = remoteIsNewer ? remoteUpd : localUpd;
+      } else if (remoteHasAct) {
+        finalAct = Math.round(Number(r.actualCorners));
+        finalUpd = remoteUpd || localUpd;
+      } else if (localHasAct) {
+        finalAct = Math.round(Number(prev.actualCorners));
+        finalUpd = localUpd || remoteUpd;
+      }
 
       const dg = String(r.dateGroup || (prev && prev.dateGroup) || "").slice(0, 10);
       const tm = String(r.thaiTime || (prev && prev.thaiTime) || "FT");
@@ -5559,6 +5774,7 @@
         isCustom: !schedIds.has(id),
         savedLambda: Number(r.expLambda || (prev && prev.savedLambda) || 9.5),
         savedOver95: prev && prev.savedOver95 !== undefined ? prev.savedOver95 : 0.5,
+        updatedAt: finalUpd,
       };
       mergedCount++;
     });
@@ -5680,14 +5896,38 @@
     } catch {}
   }
 
-  async function deletePastRowFromSheet(pastId) {
+  async function deletePastRowFromSheet(pastId, refFx = null) {
     const apiUrl = getSavedApiUrl();
     if (!pastId || !apiUrl || validateWebAppUrl(apiUrl)) return;
+    const targets = [pastId];
+    if (refFx && refFx.home && refFx.away) {
+      targets.push({
+        id: pastId,
+        league: refFx.league || "",
+        dateGroup: refFx.dateGroup || "",
+        home: refFx.home,
+        away: refFx.away,
+      });
+    }
     try {
       await fetch(apiUrl, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "deletePast", fixtures: [pastId] }),
+        body: JSON.stringify({ action: "deletePast", fixtures: targets }),
+        redirect: "follow",
+      });
+      updateLastSyncBadge(Date.now());
+    } catch {}
+  }
+
+  async function unhidePastRowsOnSheet(keysToUnhide) {
+    const apiUrl = getSavedApiUrl();
+    if (!Array.isArray(keysToUnhide) || keysToUnhide.length === 0 || !apiUrl || validateWebAppUrl(apiUrl)) return;
+    try {
+      await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "unhidePast", fixtures: keysToUnhide }),
         redirect: "follow",
       });
       updateLastSyncBadge(Date.now());
@@ -5707,10 +5947,24 @@
       if (!silent) showSyncToast("Syncing Backtest with Past_Backtest sheet...", "loading", 0);
       const sep = apiUrl.includes("?") ? "&" : "?";
       if (!targetIds) {
+        const localDeletedIds = Object.keys(loadTombstoneMap(TOMBSTONE_PAST_KEY)).filter((k) => !k.startsWith("dedup:"));
+        if (localDeletedIds.length > 0) {
+          await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "deletePast", fixtures: localDeletedIds }),
+            redirect: "follow",
+          }).catch(() => {});
+        }
         const pullRes = await fetch(`${apiUrl}${sep}action=pastBacktest&_ts=${Date.now()}`, { method: "GET", redirect: "follow" });
         const pullData = await pullRes.json();
-        if (pullData && pullData.ok && Array.isArray(pullData.rows)) {
-          mergeRemotePastRows(pullData.rows, true);
+        if (pullData && pullData.ok) {
+          if (Array.isArray(pullData.deletedPastIds) && pullData.deletedPastIds.length > 0) {
+            mergeRemoteDeletedPastIds(pullData.deletedPastIds);
+          }
+          if (Array.isArray(pullData.rows)) {
+            mergeRemotePastRows(pullData.rows, true);
+          }
         }
       }
       const outRows = buildPastSheetPayloadRows(targetIds, Boolean(targetIds));
@@ -5804,22 +6058,23 @@
   els.pastBody?.addEventListener("change", onPastInputSync);
   els.pastCards?.addEventListener("change", onPastInputSync);
 
-  const onPastDeleteSync = (e) => {
-    const delBtn = e.target.closest("[data-past-del]");
-    if (delBtn && delBtn.dataset.pastDel) {
-      const delId = delBtn.dataset.pastDel;
-      setTimeout(() => {
-        recomputePastCalibrationModel();
-        populateTeamDropdowns();
-        recalculate();
-        renderFixtures();
-        recordDeletedPastTombstone(delId);
-        deletePastRowFromSheet(delId);
-      }, 60);
-    }
-  };
-  els.pastBody?.addEventListener("click", onPastDeleteSync);
-  els.pastCards?.addEventListener("click", onPastDeleteSync);
+  els.restoreHiddenPastBtn?.addEventListener("click", async () => {
+    const hiddenSched = getHiddenScheduleMatches();
+    if (hiddenSched.length === 0) return;
+    const unhideKeys = [];
+    hiddenSched.forEach((fx) => {
+      unhideKeys.push(fx.id);
+      const dKey = buildPastMatchDedupKey(fx);
+      if (dKey) unhideKeys.push(`dedup:${dKey}`);
+      clearDeletedPastTombstone(fx.id, fx);
+      removePastDeltaHash(fx.id);
+    });
+    recomputePastCalibrationModel();
+    renderPast();
+    showSyncToast(`Restored ${hiddenSched.length} hidden schedule match${hiddenSched.length > 1 ? "es" : ""} to Backtest`, "ok");
+    await unhidePastRowsOnSheet(unhideKeys);
+    syncBacktestWithSheet(null, true);
+  });
 
   els.pastAddSubmitBtn?.addEventListener("click", () => {
     setTimeout(() => {
@@ -5845,7 +6100,7 @@
     renderPast();
     showSyncToast(
       autoTuneFromPast
-        ? `Auto-Tune enabled (using ${pastCalibrationState.gradedCount} graded matchesleagues)`
+        ? `Auto-Tune enabled (using ${pastCalibrationState.gradedCount} graded matches)`
         : "Auto-Tune paused (using baseline stats)", "info"
     );
   });
@@ -5871,7 +6126,7 @@
       const label = (fdOk && fbOk) ? "API: Keys OK" : `API: FD=${fdOk ? "OK" : "NO"} FB=${fbOk ? "OK" : "NO"}`;
       const title = `Version ${data.version || "unknown"} · FOOTBALL_DATA_API_KEY=${fdOk ? "set" : "missing"} · API_FOOTBALL_KEY=${fbOk ? "set" : "missing"}`;
       setApiHealthBadge(state, label, title);
-      setApiStatusUi(`Health OK (${data.version || "v85.22"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
+      setApiStatusUi(`Health OK (${data.version || "v85.27"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
     } catch (err) {
       const msg = err && err.message ? err.message : String(err);
       setApiHealthBadge("err", "API: Ping Err", msg);
@@ -5955,6 +6210,9 @@
         .then((r) => r.json())
         .then((d) => {
           if (!d || !d.ok) return;
+          if (Array.isArray(d.deletedPastIds) && d.deletedPastIds.length > 0) {
+            if (mergeRemoteDeletedPastIds(d.deletedPastIds) > 0) renderPast();
+          }
           if (Array.isArray(d.pastRows) && d.pastRows.length > 0) mergeRemotePastRows(d.pastRows, false);
           if (Array.isArray(d.matchLogs) && d.matchLogs.length > 0) mergeRemoteMatchLogs(d.matchLogs);
           if (d.lastSyncMs || d.lastApiSyncMs) updateLastSyncBadge(d.lastSyncMs || Date.now(), d.lastApiSyncMs || null);

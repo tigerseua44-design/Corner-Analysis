@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Corner Analytics — Over/Under Corner Model</title>
-  <link rel="stylesheet" href="styles.css?v=85.22" />
+  <link rel="stylesheet" href="styles.css?v=85.27" />
 </head>
 <body>
   <div class="app-shell">
@@ -16,7 +16,7 @@
       <div class="topbar-brand">
         <span class="topbar-title">Corner Analytics</span>
         <button id="openPatchNotesBtn" class="version-pill-btn" type="button" title="View Version &amp; Patch Log" aria-haspopup="dialog">
-          <span id="appVersionBadge">v85.22</span> &middot; Patch Notes
+          <span id="appVersionBadge">v85.27</span> &middot; Patch Notes
         </button>
         <span class="hint">Fair Line &amp; EV Model &middot; Pre-Match &amp; In-Play</span>
       </div>
@@ -55,7 +55,7 @@
         <div class="cotw-actions">
           <span id="cotwCountBadge" class="match-count-badge"><strong>0</strong> picks</span>
           <button id="cotwViewListBtn" class="btn btn-secondary btn-xs btn-toggle-active" type="button">List</button>
-          <button id="cotwViewTabBtn" class="btn btn-secondary btn-xs" type="button">Tab Mode</button>
+          <button id="cotwViewTabBtn" class="btn btn-secondary btn-xs" type="button" title="Single-card Focus mode with Next/Prev stepper">Focus</button>
           <button id="cotwToggleHideBtn" class="btn btn-secondary btn-xs" type="button">Hide</button>
         </div>
       </div>
@@ -88,7 +88,7 @@
           <button class="pill-btn" data-qfilter="incoming" type="button">Incoming</button>
           <button class="pill-btn pill-hot" data-qfilter="hot70" type="button">🔥 70%+</button>
           <button class="pill-btn" data-qfilter="picks" type="button">Top &ge;58%</button>
-          <button class="pill-btn" data-qfilter="hidepass" type="button">Hide Pass</button>
+          <button class="pill-btn" data-qfilter="hidepass" type="button">Hide Lean</button>
           <button class="pill-btn" data-qfilter="hideest" type="button">Hide *</button>
         </div>
         <div class="primary-filters-bar">
@@ -169,7 +169,7 @@
           <div class="slicer-row">
             <span class="slicer-label">Quality &amp; View</span>
             <div class="league-pills">
-              <button class="pill-btn" id="hidePassBtn" type="button" title="Toggle hiding matches with Pass signal (&lt;58%)">Hide Pass</button>
+              <button class="pill-btn" id="hidePassBtn" type="button" title="Toggle hiding sub-58% Lean signals (show &ge;58% Picks only)">Hide Lean</button>
               <button class="pill-btn" id="hideEstimatedBtn" type="button" title="Toggle hiding matches that use estimated stats (*)">Hide *</button>
               <button class="pill-btn" id="groupByLeagueBtn" type="button" title="Toggle grouping matches by league">Group by League</button>
               <button class="pill-btn" id="toggleAllGroupsBtn" type="button" style="display:none;" title="Collapse or expand all league groups">Collapse All</button>
@@ -628,6 +628,7 @@
         </div>
         <div class="tracker-actions">
           <button id="toggleAddPastBtn" class="btn btn-secondary btn-xs" type="button">+ Add Match</button>
+          <button id="restoreHiddenPastBtn" class="btn btn-secondary btn-xs" type="button" style="display:none;" title="Restore hidden API Schedule matches back to Backtest">&#8634; Restore Hidden (0)</button>
           <button id="syncPastSheetBtn" class="btn btn-secondary btn-xs" type="button" title="Pull &amp; push Backtest records with Past_Backtest sheet">&#8635; Sync Sheet</button>
           <button id="toggleAutoTuneBtn" class="btn btn-secondary btn-xs btn-toggle-active" type="button" title="Use graded Backtest results to calibrate future Team &amp; League projections">Auto-Tune: ON</button>
           <button id="exportPastCsvBtn" class="btn btn-secondary btn-xs" type="button">Export CSV</button>
@@ -1046,7 +1047,7 @@
       <div class="league-modal-header">
         <div>
           <h3 id="patchNotesTitle">Corner Analytics &mdash; Version &amp; Patch Log</h3>
-          <span class="hint" id="patchNotesSub">Current build: v85.22 (Clean League Labels &middot; Isolated Sheet-Tab Bugfix &middot; Sheet-Only Smart Sync)</span>
+          <span class="hint" id="patchNotesSub">Current build: v85.27 (Clean League Labels &middot; Isolated Sheet-Tab Bugfix &middot; Sheet-Only Smart Sync)</span>
         </div>
         <button id="closePatchNotesBtn" class="btn btn-secondary btn-xs" type="button" aria-label="Close Patch Notes">Close</button>
       </div>
@@ -1054,8 +1055,8 @@
     </div>
   </div>
 
-  <script src="model.js?v=85.22"></script>
-  <script src="data.js?v=85.22"></script>
-  <script src="app.js?v=85.22"></script>
+  <script src="model.js?v=85.27"></script>
+  <script src="data.js?v=85.27"></script>
+  <script src="app.js?v=85.27"></script>
 </body>
 </html>

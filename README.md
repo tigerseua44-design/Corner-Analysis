@@ -1,6 +1,6 @@
-# Corner Analytics v85.22
+# Corner Analytics v85.27
 
-- Focused on A-League (`188: "aleague"` in `API_FOOTBALL_LEAGUES`) with no Egyptian Premier League or Turkish Cup added.
-- Fixed `fetchApiFootballFixtures_` in `Matchlog&Past.gs` to respect a 2-day Free Plan lookahead window (instead of hardcoding 1 day).
-- Fixed `handleActionRequest_` `smartSync` to forward `deletedPastIds` and `deletedLogIds` to `smartSyncFixtures`.
-- Preserves v85.21 Delta Sync, tombstone guard, split `Sheet:` / `API:` timestamps, `apiHealthBadge`, and `MatchLog` formula/note protection.
+- **Full Over/Under Direction Predictions (`Lean OVER` / `Lean UNDER`):** Replaced generic `Pass` badges on sub-58% matches with directional `Lean OVER 9.5 · XX.X%` and `Lean UNDER 9.5 · XX.X%` pills (subtle transparent fill, dashed border, soft mint/coral text, and no `≥odds` target) so every match shows its predicted side while remaining visually distinct from `≥58%` solid Picks.
+- **Unified Filters, EV & Backtest Grading:** Renamed `Hide Pass` to `Hide Lean`, unlocked `Over Only` and `Under Only` filters to work across all matches (and combine with `Hide Lean` when filtering `≥58%` Picks only), updated EV Check (`<58% LEAN`), Backtest (`Lean Hit` / `Lean Miss`), and Bet Ledger Calibration (`<58% Lean`).
+- **Backward-Compatible Google Sheets Grading:** Updated `Matchlog&Past.gs` so both legacy `Pass` rows and new `Lean` rows in `Past_Backtest` grade cleanly without breaking historical data.
+- **Includes All v85.26 Upgrades:** Backtest `×` hide/delete on all matches + `↺ Restore Hidden`, `LockService` sheet concurrency protection, timestamp-aware `Actual Corners` sync, Signal 70 `Focus` stepper (`◀ 1 / N ▶`), and `Asia/Bangkok` 2-day A-League matchday window.
