@@ -7,7 +7,7 @@
  * - Manual: Smart Paste / Push Sheet (manual_*, protected from API overwrite)
  */
 
-var VERSION = "v85.21";
+var VERSION = "v85.22";
 var TIMEZONE = "Asia/Bangkok";
 var SHEET_FIXTURES = "Fixtures_Schedule";
 var SHEET_MATCHLOG = "MatchLog";
@@ -86,7 +86,7 @@ function syncAllApiFixtures(lookaheadDays) {
   var days = (typeof lookaheadDays === "number" && lookaheadDays > 0) ? lookaheadDays : 14;
   var existing = readExistingFixtures_();
   var fdRows = fetchFootballDataFixtures_(days);
-  var apifbRows = fetchApiFootballFixtures_(1);
+  var apifbRows = fetchApiFootballFixtures_(2);
   var oldbRows = fetchOpenLigaGermanFixtures_(getCurrentEuropeanSeasonYear_(), days);
 
   var merged = mergeFixturesWithPriority_(existing, fdRows.concat(apifbRows, oldbRows));
@@ -165,7 +165,7 @@ function resetAndSyncApiFixtures(lookaheadDays) {
   sh.getRange(1, 1, 1, FIXTURE_HEADERS.length).setValues([FIXTURE_HEADERS]);
 
   var fdRows = fetchFootballDataFixtures_(days);
-  var apifbRows = fetchApiFootballFixtures_(1);
+  var apifbRows = fetchApiFootballFixtures_(2);
   var oldbRows = fetchOpenLigaGermanFixtures_(getCurrentEuropeanSeasonYear_(), days);
   var merged = mergeFixturesWithPriority_([], fdRows.concat(apifbRows, oldbRows));
   var savedRows = writeFixturesToSheet_(merged);
@@ -631,7 +631,7 @@ function fetchApiFootballFixtures_(lookaheadDays) {
     Logger.log("API_FOOTBALL_KEY not set — skipping API-Football extra leagues.");
     return [];
   }
-  var days = 1;
+  var days = Math.min(Math.max(Number(lookaheadDays) || 2, 1), 2);
   var now = new Date();
   var nowIso = now.toISOString();
   var out = [];
@@ -756,7 +756,7 @@ function handleActionRequest_(action, days, force, manualFixtures, extraBody) {
     return syncAllApiFixtures(lookahead);
   }
   if (act === "smartSync") {
-    return smartSyncFixtures(lookahead, Boolean(force), bodyObj.pastRows || null, bodyObj.matchLogs || null);
+    return smartSyncFixtures(lookahead, Boolean(force), bodyObj.pastRows || null, bodyObj.matchLogs || null, bodyObj.deletedPastIds || null, bodyObj.deletedLogIds || null);
   }
   if (act === "formatSheets") {
     formatAllSheetsTheme();

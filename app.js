@@ -14,7 +14,7 @@
   const BACKUP_META_KEY = "corneredge_last_backup_v1";
   const API_URL_KEY = "corneredge_api_url_v1";
   const API_CACHE_KEY = "corneredge_api_fixtures_v1";
-  const APP_VERSION = "v85.21";
+  const APP_VERSION = "v85.22";
   const PATCH_LOG = [
     {
       version: "v85.15",
@@ -5871,7 +5871,7 @@
       const label = (fdOk && fbOk) ? "API: Keys OK" : `API: FD=${fdOk ? "OK" : "NO"} FB=${fbOk ? "OK" : "NO"}`;
       const title = `Version ${data.version || "unknown"} · FOOTBALL_DATA_API_KEY=${fdOk ? "set" : "missing"} · API_FOOTBALL_KEY=${fbOk ? "set" : "missing"}`;
       setApiHealthBadge(state, label, title);
-      setApiStatusUi(`Health OK (${data.version || "v85.21"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
+      setApiStatusUi(`Health OK (${data.version || "v85.22"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
     } catch (err) {
       const msg = err && err.message ? err.message : String(err);
       setApiHealthBadge("err", "API: Ping Err", msg);

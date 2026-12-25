@@ -1,6 +1,6 @@
-# Corner Analytics v85.21
+# Corner Analytics v85.22
 
-- **Delta Sync:** Computes row fingerprints and sends only changed `Past_Backtest` and `MatchLog` rows after the initial baseline (`delta: true`), reducing Apps Script payload size and execution time.
-- **Estimated (*) Badge Support:** Added `.est-warn-badge` styling for estimated team/league fixtures.
-- **MatchLog Formula & Note Guard:** Preserves existing formulas and cell notes during `MatchLog` styling/writes.
-- **Detailed Reset Confirmation & Smart Paste Shortcuts:** Shows exact row counts before resetting `Fixtures_Schedule` and adds `Copy Template` / `Paste Clipboard` buttons in Settings.
+- Focused on A-League (`188: "aleague"` in `API_FOOTBALL_LEAGUES`) with no Egyptian Premier League or Turkish Cup added.
+- Fixed `fetchApiFootballFixtures_` in `Matchlog&Past.gs` to respect a 2-day Free Plan lookahead window (instead of hardcoding 1 day).
+- Fixed `handleActionRequest_` `smartSync` to forward `deletedPastIds` and `deletedLogIds` to `smartSyncFixtures`.
+- Preserves v85.21 Delta Sync, tombstone guard, split `Sheet:` / `API:` timestamps, `apiHealthBadge`, and `MatchLog` formula/note protection.

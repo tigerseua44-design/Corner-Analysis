@@ -3777,7 +3777,7 @@ body {
   }
 }
 
-/* v85.21 Unified Bet Ledger UI */
+/* v85.22 Unified Bet Ledger UI */
 .ledger-cal-body { padding: 10px 12px 12px; border-top: 1px solid var(--border); }
 .ledger-table td.ledger-match-td { text-align: left; }
 .ledger-match-title { font-weight: 600; color: var(--text); font-size: 0.82rem; }
@@ -3795,7 +3795,7 @@ body {
 .trk-card.trk-won { box-shadow: inset 3px 0 0 #10b981; }
 .trk-card.trk-lost { box-shadow: inset 3px 0 0 #f43f5e; }
 
-/* v85.21 Compact Header & Separated Sheet Tabs */
+/* v85.22 Compact Header & Separated Sheet Tabs */
 .topbar-workspace {
   padding: 7px 12px;
   gap: 8px;
@@ -3868,7 +3868,7 @@ body {
   }
 }
 
-/* v85.21 Separate Sheet Sync & Live API Sync Timestamps */
+/* v85.22 Separate Sheet Sync & Live API Sync Timestamps */
 .last-sync-badge {
   display: inline-flex;
   align-items: center;
@@ -3883,7 +3883,7 @@ body {
   font-weight: 600;
 }
 
-/* v85.21 Tombstone Delete Guard & API Health Badge */
+/* v85.22 Tombstone Delete Guard & API Health Badge */
 .api-health-badge {
   display: inline-flex;
   align-items: center;
@@ -3912,7 +3912,7 @@ body {
   color: #fb7185;
 }
 
-/* v85.21 Delta Sync, Estimated (*) Warning Badge & Smart Paste Helpers */
+/* v85.22 Delta Sync, Estimated (*) Warning Badge & Smart Paste Helpers */
 .est-warn-badge {
   display: inline-flex;
   align-items: center;
