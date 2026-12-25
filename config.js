@@ -1,10 +1,10 @@
 /**
- * Corner Analytics — Configuration, Constants & Pure Utilities (v85.36)
+ * Corner Analytics — Configuration, Constants & Pure Utilities (v85.37)
  */
 (function (global) {
   "use strict";
 
-  const APP_VERSION = "v85.36";
+  const APP_VERSION = "v85.37";
 
   const STORAGE_KEYS = {
     STORAGE_KEY: "corneredge_logs_v1",
@@ -31,9 +31,19 @@
 
   const PATCH_LOG = [
     {
-      version: "v85.36",
+      version: "v85.37",
       date: "2026-12-26",
       tag: "Latest",
+      items: [
+        "<strong>Fixed Smart Sync Crash (<code>sync.js</code> &amp; <code>app.js</code>):</strong> Restored <code>logHashes</code> / <code>pastHashes</code> keys in <code>loadDeltaSyncMeta()</code> so <code>Object.keys(deltaMeta.logHashes)</code> never throws a <code>TypeError</code> during Smart Sync, deferred delta hash commits until after a confirmed <code>ok</code> response, and fixed an undeclared <code>msg</code> variable in the Smart Sync error handler.",
+        "<strong>Restored Smart Sync Button &amp; Toast UI (<code>sync.js</code>):</strong> Preserved icon and label spans inside <code>#smartSyncBtn</code>, restored <code>toast-*</code> CSS classes and <code>#fixturesSyncHint</code> updates, and added support for Google Workspace domain Web App URLs.",
+        "<strong>06:00 ICT Auto-Trigger Hardening (<code>Matchlog&amp;Past.gs</code>):</strong> Confirmed <code>setupDailyMorningTrigger()</code> runs <code>dailyMorningRoutine()</code> at <code>06:00–06:59 ICT</code> and guarded <code>withSheetWriteLock_()</code> so write operations fail cleanly if another sync holds the lock."
+      ]
+    },
+    {
+      version: "v85.36",
+      date: "2026-12-26",
+      tag: "Scope &amp; Quota Fix",
       items: [
         "<strong>Fixed Startup Module Scope Bug (<code>config.js</code>):</strong> Moved <code>TEAM_ALIASES</code>, <code>API_LEAGUE_MAP</code>, and <code>mapApiLeagueId()</code> into <code>CornerConfig</code> so team normalization and deduplication work cleanly across all modules.",
         "<strong>Fixed Equity Curve &amp; Drawdown Chronology (<code>ledger.js</code>):</strong> Ordered settled bets chronologically using base-36 timestamps from <code>logId</code> and <code>date</code> so cumulative PnL, Max Drawdown, and Streaks calculate oldest-to-newest.",

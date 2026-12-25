@@ -1,5 +1,5 @@
 /**
- * Corner Analytics — Backtest Renderers & Helpers Module (v85.36)
+ * Corner Analytics — Backtest Renderers & Helpers Module (v85.37)
  */
 (function (global) {
   "use strict";

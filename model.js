@@ -1,5 +1,5 @@
 /**
- * Corner Analytics Statistical Engine (v85.36)
+ * Corner Analytics Statistical Engine (v85.37)
  * Pure functions for expected corner estimation (with venue + recent form blending),
  * Poisson / Negative Binomial distributions, Fair Half-Line solver,
  * injury-time & Bayesian-tempo In-Play estimation, odds conversion, and EV evaluation.

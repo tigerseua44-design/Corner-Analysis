@@ -1,5 +1,5 @@
 /**
- * Corner Analytics v85.8 - Matchlog&Past.gs (Bugfix, Key-Wipe Guard & Smart Sync Hardened)
+ * Corner Analytics v85.37 - Matchlog&Past.gs (Bugfix, Key-Wipe Guard & Smart Sync Hardened)
  * - Default Run Target: syncAllApiFixtures (placed first so clicking Run in GAS never wipes API keys)
  * - Primary: football-data.org (fd_*) — 10 Core Leagues (14-day window)
  * - Extra: API-Football (apifb_*) — 18 Secondary Leagues & Cups (2-day Free Plan window)
@@ -7,7 +7,7 @@
  * - Manual: Smart Paste / Push Sheet (manual_*, protected from API overwrite)
  */
 
-var VERSION = "v85.36";
+var VERSION = "v85.37";
 var TIMEZONE = "Asia/Bangkok";
 var SHEET_FIXTURES = "Fixtures_Schedule";
 var SHEET_MATCHLOG = "MatchLog";
@@ -770,7 +770,10 @@ function pushManualFixtures(manualRows) {
 
 function withSheetWriteLock_(fn) {
   var lock = LockService.getScriptLock();
-  lock.tryLock(15000);
+  var acquired = lock.tryLock(20000);
+  if (!acquired) {
+    return { ok: false, version: VERSION, error: "Google Sheet is busy with another sync — please retry in a few seconds." };
+  }
   try {
     return fn();
   } finally {
@@ -1626,7 +1629,7 @@ function deletePastBacktestRows_(targetList) {
 }
 
 // ==============================================================================
-// v85.36 Auto-Fill Actual Corners for Pending Past_Backtest Rows (API-Football)
+// v85.37 Auto-Fill Actual Corners for Pending Past_Backtest Rows (API-Football)
 // ==============================================================================
 function autoFillPendingCornersFromApiFootball_(maxMatches) {
   var apiKey = getApiFootballKey_();

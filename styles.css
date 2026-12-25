@@ -3756,7 +3756,7 @@ body {
   }
 }
 
-/* v85.36 Unified Bet Ledger UI */
+/* v85.37 Unified Bet Ledger UI */
 .ledger-cal-body { padding: 10px 12px 12px; border-top: 1px solid var(--border); }
 .ledger-table td.ledger-match-td { text-align: left; }
 .ledger-match-title { font-weight: 600; color: var(--text); font-size: 0.82rem; }
@@ -3774,7 +3774,7 @@ body {
 .trk-card.trk-won { box-shadow: inset 3px 0 0 #10b981; }
 .trk-card.trk-lost { box-shadow: inset 3px 0 0 #f43f5e; }
 
-/* v85.36 Compact Header & Separated Sheet Tabs */
+/* v85.37 Compact Header & Separated Sheet Tabs */
 .topbar-workspace {
   padding: 7px 12px;
   gap: 8px;
@@ -3847,7 +3847,7 @@ body {
   }
 }
 
-/* v85.36 Separate Sheet Sync & Live API Sync Timestamps */
+/* v85.37 Separate Sheet Sync & Live API Sync Timestamps */
 .last-sync-badge {
   display: inline-flex;
   align-items: center;
@@ -3862,7 +3862,7 @@ body {
   font-weight: 600;
 }
 
-/* v85.36 Tombstone Delete Guard & API Health Badge */
+/* v85.37 Tombstone Delete Guard & API Health Badge */
 .api-health-badge {
   display: inline-flex;
   align-items: center;
@@ -3891,7 +3891,7 @@ body {
   color: #fb7185;
 }
 
-/* v85.36 Delta Sync, Estimated (*) Warning Badge & Smart Paste Helpers */
+/* v85.37 Delta Sync, Estimated (*) Warning Badge & Smart Paste Helpers */
 .est-warn-badge {
   display: inline-flex;
   align-items: center;
@@ -3906,7 +3906,7 @@ body {
   vertical-align: middle;
 }
 
-/* v85.36 Signal 70 (.cotw-card) UNDER / OVER Direction Theme */
+/* v85.37 Signal 70 (.cotw-card) UNDER / OVER Direction Theme */
 .cotw-card.cotw-card--under {
   border-color: rgba(244, 63, 94, 0.32);
   border-left: 3px solid #f43f5e;
@@ -3946,7 +3946,7 @@ body {
   border: 1px solid rgba(16, 185, 129, 0.42);
 }
 
-/* v85.36 Backtest Schedule Hide/Delete, Restore Hidden & Signal 70 Focus Stepper */
+/* v85.37 Backtest Schedule Hide/Delete, Restore Hidden & Signal 70 Focus Stepper */
 .past-res-wrap {
   display: inline-flex;
   align-items: center;
@@ -4006,7 +4006,7 @@ body {
   line-height: 1.1;
 }
 
-/* v85.36 Full Over/Under Prediction Badges: ≥58% Solid Picks vs <58% Dashed Leans */
+/* v85.37 Full Over/Under Prediction Badges: ≥58% Solid Picks vs <58% Dashed Leans */
 .pick-over-lean {
   background: rgba(16, 185, 129, 0.11);
   color: #6ee7b7;
@@ -4048,7 +4048,7 @@ body {
   background: rgba(244, 63, 94, 0.07);
 }
 
-/* v85.36 Version Handshake Banner, Auto-Fill Corners & Bet Ledger Equity Curve */
+/* v85.37 Version Handshake Banner, Auto-Fill Corners & Bet Ledger Equity Curve */
 .version-mismatch-banner {
   display: flex;
   align-items: center;

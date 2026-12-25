@@ -1,5 +1,5 @@
 /**
- * Corner Analytics — Bet Ledger Analytics, Calibration & Equity Curve Module (v85.36)
+ * Corner Analytics — Bet Ledger Analytics, Calibration & Equity Curve Module (v85.37)
  */
 (function (global) {
   "use strict";

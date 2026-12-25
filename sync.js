@@ -1,5 +1,5 @@
 /**
- * Corner Analytics — Google Sheets & API-Football Sync Module (v85.36)
+ * Corner Analytics — Google Sheets & API-Football Sync Module (v85.37)
  */
 (function (global) {
   "use strict";
@@ -23,9 +23,9 @@
       clearTimeout(syncToastTimer);
       syncToastTimer = null;
     }
-    toast.className = `api-sync-toast is-visible is-${tone || "info"}`;
-    const icon = tone === "loading" ? '<span class="sync-spinner"></span>' : tone === "ok" ? "✓ " : tone === "error" ? "⚠ " : "";
-    toast.innerHTML = `${icon}<span>${C.escapeHtml(msg)}</span>`;
+    const safeTone = tone || "info";
+    toast.className = `api-sync-toast is-visible toast-${safeTone} is-${safeTone}`;
+    toast.textContent = msg;
     if (autoHideMs > 0) {
       syncToastTimer = setTimeout(() => {
         toast.classList.remove("is-visible");
@@ -34,34 +34,47 @@
   }
 
   function setApiStatusUi(msg, tone = "") {
-    const statusEl = document.getElementById("settingsApiStatus");
-    if (!statusEl) return;
-    statusEl.textContent = msg;
-    statusEl.classList.remove("is-ok", "is-err", "is-loading");
-    if (tone === "ok") statusEl.classList.add("is-ok");
-    else if (tone === "error") statusEl.classList.add("is-err");
-    else if (tone === "loading") statusEl.classList.add("is-loading");
+    const el1 = document.getElementById("settingsApiStatus");
+    const el2 = document.getElementById("fixturesSyncHint");
+    if (el1) {
+      el1.textContent = msg;
+      el1.classList.remove("is-ok", "is-err", "is-loading");
+      if (tone === "ok") el1.classList.add("is-ok");
+      else if (tone === "error") el1.classList.add("is-err");
+      else if (tone === "loading") el1.classList.add("is-loading");
+    }
+    if (el2) el2.textContent = msg;
+    if (tone) {
+      showSyncToast(msg, tone, tone === "loading" ? 0 : 4800);
+    }
   }
 
   function setSmartSyncButtonState(state, labelText) {
     const btn = document.getElementById("smartSyncBtn");
     if (!btn) return;
-    btn.classList.remove("is-syncing", "is-ok", "is-err");
-    if (state === "loading") {
-      btn.disabled = true;
-      btn.classList.add("is-syncing");
-      btn.innerHTML = `<span class="sync-spinner"></span> ${C.escapeHtml(labelText || "Syncing...")}`;
+    const iconSpan = btn.querySelector("span[aria-hidden='true']");
+    const labelSpan = btn.querySelector(".settings-gear-label");
+    btn.disabled = state === "loading";
+    btn.classList.toggle("is-syncing", state === "loading");
+    btn.classList.toggle("is-sync-ok", state === "ok");
+    btn.classList.toggle("is-sync-err", state === "error");
+    if (iconSpan) {
+      iconSpan.innerHTML = state === "ok" ? "&#10003;" : state === "error" ? "!" : "&#8635;";
+    }
+    if (labelSpan) {
+      labelSpan.textContent = labelText || "Smart Sync";
     } else {
-      btn.disabled = false;
-      if (state === "ok") btn.classList.add("is-ok");
-      else if (state === "error") btn.classList.add("is-err");
       btn.textContent = labelText || "↻ Smart Sync";
-      if (state === "ok" || state === "error") {
-        setTimeout(() => {
-          btn.classList.remove("is-ok", "is-err");
-          if (!btn.disabled) btn.textContent = "↻ Smart Sync";
-        }, 2600);
-      }
+    }
+    if (state === "ok" || state === "error") {
+      setTimeout(() => {
+        if (!btn.disabled) {
+          btn.classList.remove("is-sync-ok", "is-sync-err");
+          if (iconSpan) iconSpan.innerHTML = "&#8635;";
+          if (labelSpan) labelSpan.textContent = "Smart Sync";
+          else btn.textContent = "↻ Smart Sync";
+        }
+      }, 2600);
     }
   }
 
@@ -71,20 +84,30 @@
     try {
       saved = (localStorage.getItem(K.API_URL_KEY) || "").trim();
     } catch {}
-    const fromInput = inputEl ? (inputEl.value || "").trim() : "";
-    const url = fromInput || saved;
-    if (url && inputEl && !fromInput) inputEl.value = url;
-    return url;
+    const typed = inputEl ? inputEl.value.trim() : "";
+    if (typed && typed !== saved) {
+      try {
+        localStorage.setItem(K.API_URL_KEY, typed);
+      } catch {}
+      return typed;
+    }
+    if (saved && inputEl && !typed) inputEl.value = saved;
+    return saved;
   }
 
   function validateWebAppUrl(url) {
     const u = String(url || "").trim();
-    if (!u) return "Please enter your Google Apps Script Web App URL (ending in /exec).";
-    if (/docs\.google\.com\/spreadsheets/i.test(u)) {
-      return "That looks like a Google Sheets URL. Please paste the deployed Apps Script Web App URL (https://script.google.com/macros/s/.../exec).";
+    if (!u) {
+      return "Apps Script Web App URL (/exec) is not configured in Settings.";
     }
-    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/i.test(u)) {
-      return "Invalid Web App URL. It must start with https://script.google.com/macros/s/ and end with /exec.";
+    if (u.includes("docs.google.com/spreadsheets")) {
+      return "The URL is a Google Sheets link — please use the Web App URL ending in /exec from Apps Script Deploy.";
+    }
+    if (u.endsWith("/dev") || u.includes("/dev?")) {
+      return "/dev URLs cannot be called cross-origin — please use the /exec URL from Manage deployments.";
+    }
+    if (!/^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/[^/]+\/exec(?:\?.*)?$/i.test(u)) {
+      return "Invalid Web App URL. It must start with https://script.google.com/.../macros/s/ and end with /exec.";
     }
     return "";
   }
@@ -180,10 +203,19 @@
     const sTxt = C.formatShortIctTime(sNum);
     const aTxt = C.formatShortIctTime(aNum);
 
-    if (sheetEl) sheetEl.textContent = `Sheet: ${sTxt}`;
-    if (apiEl) apiEl.textContent = `API: ${aTxt}`;
+    if (sheetEl && apiEl) {
+      sheetEl.textContent = `Sheet: ${sTxt}`;
+      apiEl.textContent = `API: ${aTxt}`;
+      apiEl.classList.toggle("is-fresh", aNum > 0);
+    } else if (badge) {
+      badge.textContent = `Sheet: ${sTxt} · API: ${aTxt}`;
+    }
+
     if (badge) {
-      badge.title = `Sheet Sync (MatchLog / Backtest): ${sTxt} · Live API Fetch: ${aTxt}`;
+      badge.classList.toggle("is-synced", sNum > 0 || aNum > 0);
+      const sFull = sNum > 0 ? new Date(sNum + 7 * 3600 * 1000).toISOString().replace("T", " ").slice(0, 19) + " ICT" : "-";
+      const aFull = aNum > 0 ? new Date(aNum + 7 * 3600 * 1000).toISOString().replace("T", " ").slice(0, 19) + " ICT" : "-";
+      badge.title = `Last Sheet Sync (0 API quota): ${sFull} | Last Live API Fetch: ${aFull}`;
     }
   }
 
@@ -206,13 +238,21 @@
 
   function loadDeltaSyncMeta() {
     try {
-      const raw = JSON.parse(localStorage.getItem(K.DELTA_SYNC_META_KEY) || "{}");
+      const obj = JSON.parse(localStorage.getItem(K.DELTA_SYNC_META_KEY) || "{}");
+      const lh = (obj && typeof obj.logHashes === "object" && obj.logHashes)
+        || (obj && typeof obj.logs === "object" && obj.logs)
+        || {};
+      const ph = (obj && typeof obj.pastHashes === "object" && obj.pastHashes)
+        || (obj && typeof obj.past === "object" && obj.past)
+        || {};
       return {
-        logs: (raw && typeof raw.logs === "object" && raw.logs) || {},
-        past: (raw && typeof raw.past === "object" && raw.past) || {},
+        lastLogsSyncMs: Number((obj && obj.lastLogsSyncMs) || 0),
+        lastPastSyncMs: Number((obj && obj.lastPastSyncMs) || 0),
+        logHashes: lh,
+        pastHashes: ph,
       };
     } catch {
-      return { logs: {}, past: {} };
+      return { lastLogsSyncMs: 0, lastPastSyncMs: 0, logHashes: {}, pastHashes: {} };
     }
   }
 
@@ -221,24 +261,34 @@
   }
 
   function getChangedDeltaRows(rows, idKey, fpKeys, hashMap) {
-    const changed = [];
+    const baseMap = (hashMap && typeof hashMap === "object") ? hashMap : {};
+    const out = [];
     const nextHashes = {};
-    (rows || []).forEach((r) => {
-      const id = String(r && r[idKey] || "").trim();
-      if (!id) return;
+    (rows || []).forEach((r, idx) => {
+      if (!r) return;
+      const rid = String(r[idKey] || idx).trim();
+      if (!rid) return;
       const fp = computeRowFingerprint(r, fpKeys);
-      nextHashes[id] = fp;
-      if (hashMap[id] !== fp) changed.push(r);
+      nextHashes[rid] = fp;
+      if (baseMap[rid] !== fp) {
+        out.push(r);
+      }
     });
-    return { changed, nextHashes };
+    return { changed: out, nextHashes };
   }
 
   function commitDeltaSyncMeta(nextLogHashes, nextPastHashes) {
     try {
-      const meta = loadDeltaSyncMeta();
-      if (nextLogHashes) meta.logs = Object.assign({}, meta.logs, nextLogHashes);
-      if (nextPastHashes) meta.past = Object.assign({}, meta.past, nextPastHashes);
-      localStorage.setItem(K.DELTA_SYNC_META_KEY, JSON.stringify(meta));
+      const prev = loadDeltaSyncMeta();
+      localStorage.setItem(
+        K.DELTA_SYNC_META_KEY,
+        JSON.stringify({
+          lastLogsSyncMs: Date.now(),
+          lastPastSyncMs: Date.now(),
+          logHashes: nextLogHashes || prev.logHashes || {},
+          pastHashes: nextPastHashes || prev.pastHashes || {},
+        })
+      );
     } catch {}
   }
 
@@ -253,7 +303,11 @@
 
   function saveTombstoneMap(key, mapObj) {
     try {
-      const entries = Object.entries(mapObj || {}).sort((a, b) => Number(b[1] || 0) - Number(a[1] || 0)).slice(0, 600);
+      const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+      const entries = Object.entries(mapObj || {})
+        .filter(([, ts]) => Number(ts || 0) >= cutoff)
+        .sort((a, b) => Number(b[1] || 0) - Number(a[1] || 0))
+        .slice(0, 600);
       localStorage.setItem(key, JSON.stringify(Object.fromEntries(entries)));
     } catch {}
   }

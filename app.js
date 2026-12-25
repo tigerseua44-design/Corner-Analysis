@@ -4616,6 +4616,7 @@
     try {
       const sep = apiUrl.includes("?") ? "&" : "?";
       let res;
+      let pendingDeltaCommit = null;
       if (action === "smartSync" && !isForceApi) {
         const allPastRows = typeof buildPastSheetPayloadRows === "function" ? buildPastSheetPayloadRows(null, false) : [];
         const allLogsRows = typeof ensurePermanentLogIds === "function" ? ensurePermanentLogIds() : loadLogs();
@@ -4639,7 +4640,7 @@
           }),
           redirect: "follow",
         });
-        commitDeltaSyncMeta(logsDelta.nextHashes, pastDelta.nextHashes);
+        pendingDeltaCommit = { logs: logsDelta.nextHashes, past: pastDelta.nextHashes };
       } else {
         const reqUrl = `${apiUrl}${sep}action=${encodeURIComponent(action)}${isForceApi ? "&force=1" : ""}&_ts=${Date.now()}`;
         res = await fetch(reqUrl, { method: "GET", redirect: "follow" });
@@ -4650,6 +4651,7 @@
         throw new Error(rawText.includes("accounts.google.com") ? "Apps Script permission error (set Who has access to Anyone)" : "Response is not valid JSON");
       }
       if (!data || !data.ok) throw new Error((data && data.error) || "API returned an error");
+      if (pendingDeltaCommit) commitDeltaSyncMeta(pendingDeltaCommit.logs, pendingDeltaCommit.past);
       let fixturesList = Array.isArray(data.fixtures) ? data.fixtures : null;
       if (!fixturesList) {
         const res2 = await fetch(`${apiUrl}${sep}action=fixtures&_ts=${Date.now()}`, { method: "GET", redirect: "follow" });
@@ -4680,9 +4682,10 @@
         setApiHealthBadge(apifbCnt > 0 ? "ok" : "warn", apifbCnt > 0 ? `API: OK (${apifbCnt} FB+)` : "API: No Extra", "Live API sync completed", data.apiFootballQuota || null);
       }
     } catch (err) {
-      setApiStatusUi(`Sync failed: ${err && err.message ? err.message : err}`, "error");
+      const errMsg = `Sync failed: ${err && err.message ? err.message : err}`;
+      setApiStatusUi(errMsg, "error");
       setSmartSyncButtonState("error", "Sync Error");
-      setApiHealthBadge("err", "API: Error", msg);
+      setApiHealthBadge("err", "API: Error", errMsg);
     } finally {
       apiSyncInFlight = false;
     }
@@ -5371,6 +5374,8 @@
         redirect: "follow",
       });
       const data = await res.json();
+      if (data && data.version) checkBackendVersionHandshake(data.version);
+      if (data && data.apiFootballQuota) setApiHealthBadge("ok", "API: OK", "Bet Ledger sync", data.apiFootballQuota);
       if (data && data.ok) {
         if (Array.isArray(data.rows)) mergeRemoteMatchLogs(data.rows);
         updateLastSyncBadge(Date.now());
@@ -5628,7 +5633,7 @@
       const title = `Version ${data.version || "unknown"} · FOOTBALL_DATA_API_KEY=${fdOk ? "set" : "missing"} · API_FOOTBALL_KEY=${fbOk ? "set" : "missing"}`;
       if (data && data.version) checkBackendVersionHandshake(data.version);
       setApiHealthBadge(state, label, title, data.apiFootballQuota || null);
-      setApiStatusUi(`Health OK (${data.version || "v85.36"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
+      setApiStatusUi(`Health OK (${data.version || "v85.37"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
     } catch (err) {
       const msg = err && err.message ? err.message : String(err);
       setApiHealthBadge("err", "API: Ping Err", msg);
