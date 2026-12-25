@@ -7,7 +7,7 @@
  * - Manual: Smart Paste / Push Sheet (manual_*, protected from API overwrite)
  */
 
-var VERSION = "v85.32";
+var VERSION = "v85.34";
 var TIMEZONE = "Asia/Bangkok";
 var SHEET_FIXTURES = "Fixtures_Schedule";
 var SHEET_MATCHLOG = "MatchLog";
@@ -138,14 +138,39 @@ function smartSyncFixtures(lookaheadDays, forceSync, incomingPastRows, incomingM
   };
 }
 
+function dailyMorningRoutine() {
+  var syncRes = null;
+  var fillRes = null;
+  try {
+    syncRes = syncAllApiFixtures();
+  } catch (e) {
+    Logger.log("dailyMorningRoutine syncAllApiFixtures error: " + e);
+  }
+  try {
+    fillRes = withSheetWriteLock_(function () {
+      return autoFillPendingCornersFromApiFootball_(6);
+    });
+  } catch (e) {
+    Logger.log("dailyMorningRoutine autoFillCorners error: " + e);
+  }
+  Logger.log(
+    "dailyMorningRoutine (" + VERSION + ") done | fixtures=" +
+    (syncRes && syncRes.fixtures ? syncRes.fixtures.length : "err") +
+    " | autoFill=" + (fillRes && fillRes.ok ? (fillRes.filled + "/" + fillRes.checked) : "err")
+  );
+  return { ok: true, version: VERSION, sync: syncRes, autoFill: fillRes };
+}
+
 function setupDailyMorningTrigger() {
   var triggers = ScriptApp.getProjectTriggers();
   for (var i = 0; i < triggers.length; i++) {
     var fn = triggers[i].getHandlerFunction();
-    if (fn === "syncAllApiFixtures" || fn === "syncFixturesFromFootballData") ScriptApp.deleteTrigger(triggers[i]);
+    if (fn === "dailyMorningRoutine" || fn === "syncAllApiFixtures" || fn === "syncFixturesFromFootballData") {
+      ScriptApp.deleteTrigger(triggers[i]);
+    }
   }
-  ScriptApp.newTrigger("syncAllApiFixtures").timeBased().inTimezone(TIMEZONE).everyDays(1).atHour(8).create();
-  Logger.log("Installed daily 08:00-09:00 ICT trigger for syncAllApiFixtures.");
+  ScriptApp.newTrigger("dailyMorningRoutine").timeBased().inTimezone(TIMEZONE).everyDays(1).atHour(6).create();
+  Logger.log("Installed daily 06:00-07:00 ICT trigger for dailyMorningRoutine (syncAllApiFixtures + autoFillCorners).");
 }
 
 function formatAllSheetsTheme() {
@@ -795,7 +820,12 @@ function handleActionRequest_(action, days, force, manualFixtures, extraBody) {
   if (act === "deletePast") {
     return withSheetWriteLock_(function () { return deletePastBacktestRows_(manualFixtures || []); });
   }
-  if (act === "unhidePast") {
+  if (act === "autoFillCorners") {
+    return withSheetWriteLock_(function () {
+      return autoFillPendingCornersFromApiFootball_(Number(bodyObj.maxMatches) || 6);
+    });
+  }
+    if (act === "unhidePast") {
     return withSheetWriteLock_(function () {
       removeDeletedPastKeys_(manualFixtures || []);
       return { ok: true, version: VERSION, deletedPastIds: getDeletedPastIdsList_() };
@@ -1537,4 +1567,150 @@ function deletePastBacktestRows_(targetList) {
   });
   var saved = writePastBacktestRows_(remaining);
   return { ok: true, version: VERSION, count: saved.length, rows: saved, deletedPastIds: getDeletedPastIdsList_() };
+}
+
+// ==============================================================================
+// v85.34 Auto-Fill Actual Corners for Pending Past_Backtest Rows (API-Football)
+// ==============================================================================
+function autoFillPendingCornersFromApiFootball_(maxMatches) {
+  var apiKey = getApiFootballKey_();
+  if (!apiKey) {
+    return { ok: false, version: VERSION, error: "API_FOOTBALL_KEY is not set in Script Properties." };
+  }
+  var cap = Math.min(Math.max(Number(maxMatches) || 6, 1), 10);
+  var rows = getPastBacktestRows_();
+  var nowMs = Date.now();
+  var pending = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (parseOptionalActualCorners_(r.actualCorners) !== null) continue;
+    var dg = String(r.dateGroup || "").slice(0, 10);
+    if (!dg) continue;
+    var dtMs = new Date(dg + "T00:00:00+07:00").getTime();
+    if (isFinite(dtMs) && dtMs <= nowMs) {
+      pending.push(r);
+    }
+  }
+  if (pending.length === 0) {
+    return { ok: true, version: VERSION, checked: 0, filled: 0, message: "No pending finished matches in Past_Backtest.", rows: rows };
+  }
+
+  var byDate = {};
+  var dates = [];
+  pending.forEach(function (r) {
+    var dg = String(r.dateGroup || "").slice(0, 10);
+    if (!byDate[dg]) {
+      byDate[dg] = [];
+      dates.push(dg);
+    }
+    byDate[dg].push(r);
+  });
+  dates.sort().reverse();
+  dates = dates.slice(0, 2);
+
+  var fixtureIdMap = {};
+  for (var d = 0; d < dates.length; d++) {
+    var dStr = dates[d];
+    var url = "https://v3.football.api-sports.io/fixtures?date=" + dStr + "&timezone=" + encodeURIComponent(TIMEZONE);
+    try {
+      var res = UrlFetchApp.fetch(url, {
+        method: "get",
+        headers: { "x-apisports-key": apiKey },
+        muteHttpExceptions: true
+      });
+      if (res.getResponseCode() !== 200) continue;
+      var json = JSON.parse(res.getContentText() || "{}");
+      var list = json.response || [];
+      for (var j = 0; j < list.length; j++) {
+        var it = list[j];
+        var stShort = it.fixture && it.fixture.status ? String(it.fixture.status.short || "") : "";
+        if (stShort !== "FT" && stShort !== "AET" && stShort !== "PEN") continue;
+        var hName = it.teams && it.teams.home ? String(it.teams.home.name || "") : "";
+        var aName = it.teams && it.teams.away ? String(it.teams.away.name || "") : "";
+        var fid = it.fixture && it.fixture.id;
+        if (fid && hName && aName) {
+          fixtureIdMap[dStr + "|" + normTeamKey_(hName) + "|" + normTeamKey_(aName)] = fid;
+        }
+      }
+    } catch (e) {}
+  }
+
+  var checked = 0;
+  var filled = 0;
+  var updates = [];
+  var nowIso = new Date().toISOString();
+
+  for (var p = 0; p < pending.length && checked < cap; p++) {
+    var row = pending[p];
+    var dgKey = String(row.dateGroup || "").slice(0, 10);
+    var lookupKey = dgKey + "|" + normTeamKey_(row.home) + "|" + normTeamKey_(row.away);
+    var fid = fixtureIdMap[lookupKey];
+    if (!fid && String(row.id || "").indexOf("apifb_") === 0) {
+      fid = String(row.id).replace("apifb_", "");
+    }
+    if (!fid) continue;
+    checked++;
+
+    try {
+      var statUrl = "https://v3.football.api-sports.io/fixtures/statistics?fixture=" + encodeURIComponent(fid);
+      var sRes = UrlFetchApp.fetch(statUrl, {
+        method: "get",
+        headers: { "x-apisports-key": apiKey },
+        muteHttpExceptions: true
+      });
+      if (sRes.getResponseCode() !== 200) continue;
+      var sJson = JSON.parse(sRes.getContentText() || "{}");
+      var teamStats = sJson.response || [];
+      if (teamStats.length < 2) continue;
+
+      var totalCorners = 0;
+      var foundBoth = 0;
+      for (var t = 0; t < teamStats.length; t++) {
+        var statsArr = teamStats[t].statistics || [];
+        for (var k = 0; k < statsArr.length; k++) {
+          if (String(statsArr[k].type || "").toLowerCase() === "corner kicks") {
+            var val = Number(statsArr[k].value);
+            if (isFinite(val)) {
+              totalCorners += val;
+              foundBoth++;
+            }
+            break;
+          }
+        }
+      }
+      if (foundBoth >= 2) {
+        updates.push({
+          id: row.id,
+          dateGroup: row.dateGroup,
+          thaiDate: row.thaiDate,
+          thaiTime: row.thaiTime,
+          league: row.league,
+          home: row.home,
+          away: row.away,
+          scanLine: row.scanLine,
+          expLambda: row.expLambda,
+          fairLine: row.fairLine,
+          modelSide: row.modelSide,
+          modelProbPct: row.modelProbPct,
+          tier: row.tier,
+          actualCorners: Math.round(totalCorners),
+          updatedAt: nowIso
+        });
+        filled++;
+      }
+    } catch (e) {}
+  }
+
+  var finalRows = rows;
+  if (updates.length > 0) {
+    var pushRes = pushPastBacktestToSheet(updates);
+    if (pushRes && pushRes.rows) finalRows = pushRes.rows;
+  }
+  return {
+    ok: true,
+    version: VERSION,
+    checked: checked,
+    filled: filled,
+    rows: finalRows
+  };
 }

@@ -21,12 +21,30 @@
   const TOMBSTONE_PAST_KEY = "corneredge_tombstone_past_v1";
   const API_HEALTH_KEY = "corneredge_api_health_v1";
   const AUTO_TUNE_STORAGE_KEY = "corneredge_past_autotune_v1";
-  const APP_VERSION = "v85.32";
+  const APP_VERSION = "v85.34";
   const PATCH_LOG = [
+    {
+      version: "v85.34",
+      date: "2026-12-26",
+      tag: "Latest",
+      items: [
+        "<strong>06:00 ICT Daily Trigger + Auto-Fill Corners:</strong> Updated <code>setupDailyMorningTrigger()</code> in <code>Matchlog&amp;Past.gs</code> to run <code>dailyMorningRoutine()</code> at <code>06:00–06:59 ICT</code> (before the 07:00 ICT API-Football quota reset), syncing fixtures and auto-filling up to 6 pending finished matches while skipping any rows already filled manually."
+      ]
+    },
+    {
+      version: "v85.33",
+      date: "2026-12-26",
+      tag: "Automation &amp; Risk",
+      items: [
+        "<strong>Auto-Fill Actual Corners (Backtest):</strong> Added <code>&#9889; Auto-Fill Corners</code> button in Backtest and <code>autoFillCorners</code> action in <code>Matchlog&amp;Past.gs</code> to fetch finished corner totals from API-Football (capped safely per click) and auto-recalibrate <code>Auto-Tune</code>.",
+        "<strong>Bet Ledger Equity Curve, Max Drawdown &amp; Streaks:</strong> Added a lightweight SVG cumulative PnL chart with Max Drawdown and Win/Loss Streak indicators in <code>Bet Ledger</code>.",
+        "<strong>Apps Script Version Handshake:</strong> Automatically checks <code>Matchlog&amp;Past.gs</code> deployment version on sync/startup and displays a dismissible warning banner if the backend needs re-deploying."
+      ]
+    },
     {
       version: "v85.32",
       date: "2026-12-26",
-      tag: "Latest",
+      tag: "Hotfix",
       items: [
         "<strong>Fixed Critical <code>data.js</code> Syntax Bug (Missing Teams Root Cause):</strong> Repaired corrupted league headers across 12 leagues introduced in v85.30 so <code>window.CornerData</code> loads cleanly with all 29 leagues and 365 teams intact.",
         "<strong>Dead Code Removal:</strong> Removed unused <code>formatLastUpdatedIct()</code> helper and legacy <code>#fixtureSearch</code> dead references from <code>app.js</code>."
@@ -363,6 +381,13 @@
     pastCards: document.getElementById("pastCards"),
     toggleAddPastBtn: document.getElementById("toggleAddPastBtn"),
     restoreHiddenPastBtn: document.getElementById("restoreHiddenPastBtn"),
+    autoFillCornersBtn: document.getElementById("autoFillCornersBtn"),
+    trackerEquityWrap: document.getElementById("trackerEquityWrap"),
+    trackerRiskPills: document.getElementById("trackerRiskPills"),
+    trackerEquityChart: document.getElementById("trackerEquityChart"),
+    versionMismatchBanner: document.getElementById("versionMismatchBanner"),
+    versionMismatchText: document.getElementById("versionMismatchText"),
+    dismissVersionMismatchBtn: document.getElementById("dismissVersionMismatchBtn"),
     pastAddBox: document.getElementById("pastAddBox"),
     pastAddDate: document.getElementById("pastAddDate"),
     pastAddLeague: document.getElementById("pastAddLeague"),
@@ -2869,8 +2894,86 @@
     els.trackerCalibration.innerHTML = `<div class="cal-grid">${cardsHtml}</div><div class="cal-advice"><strong>Gap:</strong> ${gap >= 0 ? "+" : ""}${gap.toFixed(1)}% vs model average.</div>`;
   }
 
+  function renderTrackerEquityCurve(logs) {
+    if (!els.trackerEquityWrap || !els.trackerEquityChart || !els.trackerRiskPills) return;
+    const settled = (logs || [])
+      .filter((it) => it && (it.result === "won" || it.result === "lost" || it.result === "push"))
+      .slice()
+      .sort((a, b) => String(a.createdAt || a.id || "").localeCompare(String(b.createdAt || b.id || "")));
+
+    if (settled.length < 2) {
+      els.trackerEquityWrap.style.display = "none";
+      return;
+    }
+
+    let cum = 0;
+    let peak = 0;
+    let maxDd = 0;
+    let curStreak = 0;
+    let curType = "";
+    let bestWinStreak = 0;
+    let worstLossStreak = 0;
+    const pts = [0];
+
+    settled.forEach((it) => {
+      const st = Math.max(0, Number(it.stake) || 0);
+      const od = Math.max(1, Number(it.odds) || 1);
+      if (it.result === "won") {
+        cum += st * (od - 1);
+        curStreak = curType === "W" ? curStreak + 1 : 1;
+        curType = "W";
+        if (curStreak > bestWinStreak) bestWinStreak = curStreak;
+      } else if (it.result === "lost") {
+        cum -= st;
+        curStreak = curType === "L" ? curStreak + 1 : 1;
+        curType = "L";
+        if (curStreak > worstLossStreak) worstLossStreak = curStreak;
+      }
+      if (cum > peak) peak = cum;
+      const dd = peak - cum;
+      if (dd > maxDd) maxDd = dd;
+      pts.push(cum);
+    });
+
+    const minY = Math.min(0, ...pts);
+    const maxY = Math.max(0, ...pts);
+    const spanY = Math.max(1, maxY - minY);
+    const W = 520;
+    const H = 112;
+    const padX = 8;
+    const padY = 12;
+    const plotW = W - padX * 2;
+    const plotH = H - padY * 2;
+
+    const toX = (i) => padX + (i / Math.max(1, pts.length - 1)) * plotW;
+    const toY = (v) => padY + (1 - (v - minY) / spanY) * plotH;
+    const zeroY = toY(0).toFixed(1);
+    const polyPts = pts.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(" ");
+    const areaPts = `${padX},${zeroY} ${polyPts} ${toX(pts.length - 1).toFixed(1)},${zeroY}`;
+    const lineColor = cum >= 0 ? "#34d399" : "#fb7185";
+    const fillColor = cum >= 0 ? "rgba(16,185,129,0.14)" : "rgba(244,63,94,0.14)";
+
+    els.trackerEquityChart.innerHTML = `
+      <svg class="equity-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Cumulative PnL curve">
+        <line x1="${padX}" y1="${zeroY}" x2="${W - padX}" y2="${zeroY}" stroke="rgba(255,255,255,0.18)" stroke-dasharray="3,3" stroke-width="1" />
+        <polygon points="${areaPts}" fill="${fillColor}" />
+        <polyline points="${polyPts}" fill="none" stroke="${lineColor}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+        <circle cx="${toX(pts.length - 1).toFixed(1)}" cy="${toY(cum).toFixed(1)}" r="3.4" fill="${lineColor}" />
+      </svg>`;
+
+    const ddTxt = maxDd > 0 ? `-${maxDd.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "0";
+    const curStreakTxt = curType ? `${curStreak}${curType}` : "-";
+    const curCls = curType === "W" ? "is-pos" : curType === "L" ? "is-neg" : "";
+    els.trackerRiskPills.innerHTML = `
+      <span class="risk-pill ${maxDd > 0 ? "is-neg" : ""}" title="Largest peak-to-trough drop">Max DD: ${ddTxt}</span>
+      <span class="risk-pill ${curCls}" title="Current settled streak">Streak: ${curStreakTxt}</span>
+      <span class="risk-pill" title="Best win / worst loss streak">Best: ${bestWinStreak}W / ${worstLossStreak}L</span>`;
+    els.trackerEquityWrap.style.display = "";
+  }
+
   function renderTracker() {
     const logs = loadLogs();
+    renderTrackerEquityCurve(logs);
     if (els.topLogCountBadge) els.topLogCountBadge.textContent = String(logs.length);
     if (els.mobileLogCountBadge) {
       els.mobileLogCountBadge.textContent = String(logs.length);
@@ -5163,6 +5266,7 @@
       const freshApiMs = data.sheetOnly ? null : Number(data.lastApiSyncMs || data.lastSyncMs || Date.now());
       updateLastSyncBadge(nowSyncMs, freshApiMs);
       setSmartSyncButtonState("ok", data.sheetOnly ? `Sheet (${fixturesList.length})` : `API (${fixturesList.length})`);
+      if (data && data.version) checkBackendVersionHandshake(data.version);
       if (data.sheetOnly) {
         setApiHealthBadge("ok", "API: Sheet-Only", "0 external API calls spent on this sync");
       } else {
@@ -5751,6 +5855,81 @@
     }
     return added;
   }
+  let versionMismatchDismissed = false;
+  function checkBackendVersionHandshake(remoteVersion) {
+    const rv = String(remoteVersion || "").trim();
+    if (!rv || !els.versionMismatchBanner || !els.versionMismatchText) return;
+    if (rv === APP_VERSION) {
+      els.versionMismatchBanner.style.display = "none";
+      return;
+    }
+    if (versionMismatchDismissed) return;
+    els.versionMismatchText.innerHTML = `<strong>Apps Script Version Mismatch:</strong> Web App is <code>${escapeHtml(APP_VERSION)}</code>, but Google Sheets Web App is still <code>${escapeHtml(rv)}</code>. Please update <code>Matchlog&amp;Past.gs</code> and Deploy New Version.`;
+    els.versionMismatchBanner.style.display = "flex";
+  }
+  if (els.dismissVersionMismatchBtn) {
+    els.dismissVersionMismatchBtn.addEventListener("click", () => {
+      versionMismatchDismissed = true;
+      if (els.versionMismatchBanner) els.versionMismatchBanner.style.display = "none";
+    });
+  }
+
+  async function autoFillCornersFromApi() {
+    const apiUrl = getSavedApiUrl();
+    if (!apiUrl || validateWebAppUrl(apiUrl)) {
+      showSyncToast("Please set the Web App URL (/exec) in Settings first.", "error");
+      setSettingsDrawerOpen(true);
+      return;
+    }
+    if (els.autoFillCornersBtn) {
+      els.autoFillCornersBtn.disabled = true;
+      els.autoFillCornersBtn.textContent = "Fetching...";
+    }
+    try {
+      showSyncToast("Fetching actual corners from API-Football (capped per click)...", "loading", 0);
+      const res = await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "autoFillCorners", maxMatches: 6 }),
+        redirect: "follow",
+      });
+      const data = await res.json();
+      if (data && data.version) checkBackendVersionHandshake(data.version);
+      if (!data || !data.ok) {
+        showSyncToast(`Auto-Fill failed: ${(data && data.error) || "Unknown error"}`, "error");
+        return;
+      }
+      if (Array.isArray(data.rows) && data.rows.length > 0) {
+        mergeRemotePastRows(data.rows, false);
+        recomputePastCalibrationModel();
+        populateTeamDropdowns();
+        if (activeFixtureId) loadFixture(activeFixtureId, false);
+        else recalculate();
+        renderFixtures();
+        renderPast();
+      }
+      const filled = Number(data.filled || 0);
+      const checked = Number(data.checked || 0);
+      showSyncToast(
+        filled > 0
+          ? `Auto-Filled ${filled} match${filled > 1 ? "es" : ""} (${checked} checked) & updated Auto-Tune`
+          : (data.message || `Checked ${checked} pending matches — no new finished corner stats yet.`),
+        filled > 0 ? "ok" : "info"
+      );
+      updateLastSyncBadge(Date.now());
+    } catch (err) {
+      showSyncToast(`Auto-Fill error: ${err && err.message ? err.message : err}`, "error");
+    } finally {
+      if (els.autoFillCornersBtn) {
+        els.autoFillCornersBtn.disabled = false;
+        els.autoFillCornersBtn.innerHTML = "&#9889; Auto-Fill Corners";
+      }
+    }
+  }
+  if (els.autoFillCornersBtn) {
+    els.autoFillCornersBtn.addEventListener("click", autoFillCornersFromApi);
+  }
+
   function setApiHealthBadge(state, label, titleText) {
     const el = document.getElementById("apiHealthBadge");
     if (!el) return;
@@ -6160,7 +6339,7 @@
       const label = (fdOk && fbOk) ? "API: Keys OK" : `API: FD=${fdOk ? "OK" : "NO"} FB=${fbOk ? "OK" : "NO"}`;
       const title = `Version ${data.version || "unknown"} · FOOTBALL_DATA_API_KEY=${fdOk ? "set" : "missing"} · API_FOOTBALL_KEY=${fbOk ? "set" : "missing"}`;
       setApiHealthBadge(state, label, title);
-      setApiStatusUi(`Health OK (${data.version || "v85.32"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
+      setApiStatusUi(`Health OK (${data.version || "v85.34"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
     } catch (err) {
       const msg = err && err.message ? err.message : String(err);
       setApiHealthBadge("err", "API: Ping Err", msg);
@@ -6244,6 +6423,7 @@
         .then((r) => r.json())
         .then((d) => {
           if (!d || !d.ok) return;
+          if (d.version) checkBackendVersionHandshake(d.version);
           if (Array.isArray(d.deletedPastIds) && d.deletedPastIds.length > 0) {
             if (mergeRemoteDeletedPastIds(d.deletedPastIds) > 0) renderPast();
           }

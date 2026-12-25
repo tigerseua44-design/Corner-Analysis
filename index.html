@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Corner Analytics — Over/Under Corner Model</title>
-  <link rel="stylesheet" href="styles.css?v=85.32" />
+  <link rel="stylesheet" href="styles.css?v=85.34" />
 </head>
 <body>
   <div class="app-shell">
@@ -16,7 +16,7 @@
       <div class="topbar-brand">
         <span class="topbar-title">Corner Analytics</span>
         <button id="openPatchNotesBtn" class="version-pill-btn" type="button" title="View Version &amp; Patch Log" aria-haspopup="dialog">
-          <span id="appVersionBadge">v85.32</span> &middot; Patch Notes
+          <span id="appVersionBadge">v85.34</span> &middot; Patch Notes
         </button>
         <span class="hint">Fair Line &amp; EV Model &middot; Pre-Match &amp; In-Play</span>
       </div>
@@ -46,6 +46,10 @@
     </header>
 
     <!-- Signal 70 (Tue–Tue cycle · ≥70% @ 9.5 & no * estimated stats) -->
+    <div id="versionMismatchBanner" class="version-mismatch-banner" style="display:none;" role="alert">
+      <span id="versionMismatchText"></span>
+      <button id="dismissVersionMismatchBtn" class="btn btn-secondary btn-xs" type="button">Dismiss</button>
+    </div>
     <section id="secConfidentWeek" class="panel cotw-panel">
       <div class="panel-header cotw-header">
         <div>
@@ -630,6 +634,7 @@
           <button id="toggleAddPastBtn" class="btn btn-secondary btn-xs" type="button">+ Add Match</button>
           <button id="restoreHiddenPastBtn" class="btn btn-secondary btn-xs" type="button" style="display:none;" title="Restore hidden API Schedule matches back to Backtest">&#8634; Restore Hidden (0)</button>
           <button id="syncPastSheetBtn" class="btn btn-secondary btn-xs" type="button" title="Pull &amp; push Backtest records with Past_Backtest sheet">&#8635; Sync Sheet</button>
+          <button id="autoFillCornersBtn" class="btn btn-secondary btn-xs" type="button" title="Auto-fetch actual corners for pending finished matches via API-Football (capped per click)">&#9889; Auto-Fill Corners</button>
           <button id="toggleAutoTuneBtn" class="btn btn-secondary btn-xs btn-toggle-active" type="button" title="Use graded Backtest results to calibrate future Team &amp; League projections">Auto-Tune: ON</button>
           <button id="exportPastCsvBtn" class="btn btn-secondary btn-xs" type="button">Export CSV</button>
           <label class="btn btn-secondary btn-xs file-btn">
@@ -746,6 +751,14 @@
       </div>
 
       <div id="trackerSummary" class="past-summary-grid"></div>
+
+      <div id="trackerEquityWrap" class="equity-panel" style="display:none;">
+        <div class="equity-header">
+          <span class="equity-title">Cumulative PnL (Equity Curve)</span>
+          <div id="trackerRiskPills" class="equity-risk-pills"></div>
+        </div>
+        <div id="trackerEquityChart" class="equity-chart-box"></div>
+      </div>
 
       <div id="trackerCalibrationWrap" class="past-league-panel" style="display:none;">
         <button id="toggleLedgerCalBtn" class="past-league-toggle" type="button" aria-expanded="false">
@@ -1047,7 +1060,7 @@
       <div class="league-modal-header">
         <div>
           <h3 id="patchNotesTitle">Corner Analytics &mdash; Version &amp; Patch Log</h3>
-          <span class="hint" id="patchNotesSub">Current build: v85.32 (Clean League Labels &middot; Isolated Sheet-Tab Bugfix &middot; Sheet-Only Smart Sync)</span>
+          <span class="hint" id="patchNotesSub">Current build: v85.34 (Clean League Labels &middot; Isolated Sheet-Tab Bugfix &middot; Sheet-Only Smart Sync)</span>
         </div>
         <button id="closePatchNotesBtn" class="btn btn-secondary btn-xs" type="button" aria-label="Close Patch Notes">Close</button>
       </div>
@@ -1055,8 +1068,8 @@
     </div>
   </div>
 
-  <script src="model.js?v=85.32"></script>
-  <script src="data.js?v=85.32"></script>
-  <script src="app.js?v=85.32"></script>
+  <script src="model.js?v=85.34"></script>
+  <script src="data.js?v=85.34"></script>
+  <script src="app.js?v=85.34"></script>
 </body>
 </html>

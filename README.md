@@ -1,5 +1,4 @@
-# Corner Analytics v85.32
+# Corner Analytics v85.34
 
-- **Fixed Critical `data.js` Syntax Bug (Missing Teams Root Cause):** Repaired corrupted league headers across 12 leagues (`uel`, `eredivisie`, `championship`, `eliteserien`, `allsvenskan`, `superliga`, `swiss`, `superlig`, `proleague`, `ligaportugal`, `saudi`, `brazil_serie_a`) that prevented `window.CornerData` from loading in `v85.30`–`v85.31`. All 29 leagues, 365 teams, and 80 bundled fixtures are verified via strict JSON parsing.
-- **Dead Code Cleanup:** Removed unused `formatLastUpdatedIct()` and dead `#fixtureSearch` references from `app.js`.
-- **Preserves All Features:** Keeps `Lean OVER / Lean UNDER` badges, `Hide Lean` filter, Backtest `×` hide/delete + `↺ Restore Hidden`, `LockService`, and Signal 70 `Focus` stepper.
+- **06:00 ICT Daily Routine (`Matchlog&Past.gs`):** Updated `setupDailyMorningTrigger()` to schedule `dailyMorningRoutine()` daily at `06:00–06:59 ICT` (just before API-Football's `07:00 ICT` quota reset). It runs `syncAllApiFixtures()` followed by `autoFillPendingCornersFromApiFootball_(6)` (skipping any manually filled matches and preserving manual control for edge-case fills).
+- **Preserves All v85.33 Features:** Keeps `⚡ Auto-Fill Corners`, Bet Ledger SVG Equity Curve + Max Drawdown / Streak pills, Apps Script Version Handshake, and verified 29-league / 365-team `data.js`.
