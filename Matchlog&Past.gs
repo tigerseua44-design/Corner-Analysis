@@ -7,7 +7,7 @@
  * - Manual: Smart Paste / Push Sheet (manual_*, protected from API overwrite)
  */
 
-var VERSION = "v85.27";
+var VERSION = "v85.32";
 var TIMEZONE = "Asia/Bangkok";
 var SHEET_FIXTURES = "Fixtures_Schedule";
 var SHEET_MATCHLOG = "MatchLog";

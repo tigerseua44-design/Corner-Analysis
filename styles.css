@@ -1311,9 +1311,7 @@ body {
   box-shadow: inset 3px 0 0 #fbbf24;
 }
 
-.pick-badge.pick-hot70 {
-  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.45);
-}
+
 
 .hot70-dot {
   display: inline-block;
@@ -2978,15 +2976,7 @@ body {
 /* ==========================================================================
    v76 Remove Cap/Guardrail & Restore Gold 70%+ Special Highlight
    ========================================================================== */
-.cotw-panel {
-  border-color: rgba(251, 191, 36, 0.35);
-}
-.cotw-card {
-  border-left: 3px solid #fbbf24;
-}
-.cotw-card:hover {
-  border-color: #fbbf24;
-}
+
 .ev-tier-hot {
   background: rgba(251, 191, 36, 0.16);
   border: 1px solid rgba(251, 191, 36, 0.5);
@@ -3137,17 +3127,6 @@ body {
 }
 .past-match-link:hover {
   text-decoration: underline;
-}
-.past-lean-pass {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  color: var(--muted);
-  background: var(--bg);
-  border: 1px solid var(--border);
 }
 .past-actual-input {
   width: 68px;
@@ -3777,7 +3756,7 @@ body {
   }
 }
 
-/* v85.27 Unified Bet Ledger UI */
+/* v85.32 Unified Bet Ledger UI */
 .ledger-cal-body { padding: 10px 12px 12px; border-top: 1px solid var(--border); }
 .ledger-table td.ledger-match-td { text-align: left; }
 .ledger-match-title { font-weight: 600; color: var(--text); font-size: 0.82rem; }
@@ -3795,7 +3774,7 @@ body {
 .trk-card.trk-won { box-shadow: inset 3px 0 0 #10b981; }
 .trk-card.trk-lost { box-shadow: inset 3px 0 0 #f43f5e; }
 
-/* v85.27 Compact Header & Separated Sheet Tabs */
+/* v85.32 Compact Header & Separated Sheet Tabs */
 .topbar-workspace {
   padding: 7px 12px;
   gap: 8px;
@@ -3868,7 +3847,7 @@ body {
   }
 }
 
-/* v85.27 Separate Sheet Sync & Live API Sync Timestamps */
+/* v85.32 Separate Sheet Sync & Live API Sync Timestamps */
 .last-sync-badge {
   display: inline-flex;
   align-items: center;
@@ -3883,7 +3862,7 @@ body {
   font-weight: 600;
 }
 
-/* v85.27 Tombstone Delete Guard & API Health Badge */
+/* v85.32 Tombstone Delete Guard & API Health Badge */
 .api-health-badge {
   display: inline-flex;
   align-items: center;
@@ -3912,7 +3891,7 @@ body {
   color: #fb7185;
 }
 
-/* v85.27 Delta Sync, Estimated (*) Warning Badge & Smart Paste Helpers */
+/* v85.32 Delta Sync, Estimated (*) Warning Badge & Smart Paste Helpers */
 .est-warn-badge {
   display: inline-flex;
   align-items: center;
@@ -3927,7 +3906,7 @@ body {
   vertical-align: middle;
 }
 
-/* v85.27 Signal 70 (.cotw-card) UNDER / OVER Direction Theme */
+/* v85.32 Signal 70 (.cotw-card) UNDER / OVER Direction Theme */
 .cotw-card.cotw-card--under {
   border-color: rgba(244, 63, 94, 0.32);
   border-left: 3px solid #f43f5e;
@@ -3967,7 +3946,7 @@ body {
   border: 1px solid rgba(16, 185, 129, 0.42);
 }
 
-/* v85.27 Backtest Schedule Hide/Delete, Restore Hidden & Signal 70 Focus Stepper */
+/* v85.32 Backtest Schedule Hide/Delete, Restore Hidden & Signal 70 Focus Stepper */
 .past-res-wrap {
   display: inline-flex;
   align-items: center;
@@ -4027,7 +4006,7 @@ body {
   line-height: 1.1;
 }
 
-/* v85.27 Full Over/Under Prediction Badges: ≥58% Solid Picks vs <58% Dashed Leans */
+/* v85.32 Full Over/Under Prediction Badges: ≥58% Solid Picks vs <58% Dashed Leans */
 .pick-over-lean {
   background: rgba(16, 185, 129, 0.11);
   color: #6ee7b7;

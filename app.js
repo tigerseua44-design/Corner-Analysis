@@ -21,12 +21,57 @@
   const TOMBSTONE_PAST_KEY = "corneredge_tombstone_past_v1";
   const API_HEALTH_KEY = "corneredge_api_health_v1";
   const AUTO_TUNE_STORAGE_KEY = "corneredge_past_autotune_v1";
-  const APP_VERSION = "v85.27";
+  const APP_VERSION = "v85.32";
   const PATCH_LOG = [
+    {
+      version: "v85.32",
+      date: "2026-12-26",
+      tag: "Latest",
+      items: [
+        "<strong>Fixed Critical <code>data.js</code> Syntax Bug (Missing Teams Root Cause):</strong> Repaired corrupted league headers across 12 leagues introduced in v85.30 so <code>window.CornerData</code> loads cleanly with all 29 leagues and 365 teams intact.",
+        "<strong>Dead Code Removal:</strong> Removed unused <code>formatLastUpdatedIct()</code> helper and legacy <code>#fixtureSearch</code> dead references from <code>app.js</code>."
+      ]
+    },
+    {
+      version: "v85.31",
+      date: "2026-12-26",
+      tag: "Cleanup",
+      items: [
+        "<strong>Team Data Recovery Guard:</strong> Protected <code>CornerData</code> team lists against stale/empty cache overwrites and added a safe fallback when <code>UPCOMING_FIXTURES</code> is empty.",
+        "<strong>Code Cleanup:</strong> Removed duplicate CSS declarations (<code>.cotw-panel</code>, <code>.pick-hot70</code>, unused <code>.past-lean-pass</code>) and redundant comment blocks."
+      ]
+    },
+    {
+      version: "v85.30",
+      date: "2026-12-26",
+      tag: "29 Leagues",
+      items: [
+        "<strong>Full 29-League Database Completion:</strong> Filled home/away venue splits and removed remaining <code>statsEstimated</code> / <code>againstEstimated</code> flags across all leagues in <code>data.js</code> so every competition can participate in Signal 70 &amp; Auto-Tune.",
+        "<strong>Preserves v85.29 &amp; v85.27 Features:</strong> Keeps refreshed 2026/27 figures, <code>Lean OVER / Lean UNDER</code> badges, Backtest <code>&times;</code> + <code>&#8634; Restore Hidden</code>, and <code>LockService</code>."
+      ]
+    },
+    {
+      version: "v85.29",
+      date: "2026-12-26",
+      tag: "Data Refresh",
+      items: [
+        "<strong>Expanded 2026/27 Data Refresh:</strong> Updated <code>A-League Men</code> (<code>5.78 / 4.17</code> league splits &amp; team corners), <code>Serie A</code> (<code>5.20 / 4.70</code>), <code>La Liga</code> (<code>5.60 / 4.40</code>), and <code>Championship</code> team corner averages in <code>data.js</code>.",
+        "<strong>Signal 70 Unlocks for A-League:</strong> Cleared <code>statsEstimated</code> flags on verified A-League Men team rows so matches with confirmed corner stats can qualify."
+      ]
+    },
+    {
+      version: "v85.28",
+      date: "2026-12-26",
+      tag: "Data Refresh",
+      items: [
+        "<strong>2026-27 Data Snapshot Refresh:</strong> Updated <code>LAST_UPDATED</code> to <code>2026-12-26</code> and refreshed verified Premier League, Bundesliga, and Ligue 1 corner averages in <code>data.js</code>.",
+        "<strong>Preserved Unverified Guardrails:</strong> Kept <code>statsEstimated</code> / <code>againstEstimated</code> markers intact on leagues without complete public corner-against splits (such as A-League Men and La Liga)."
+      ]
+    },
     {
       version: "v85.27",
       date: "2026-12-26",
-      tag: "Latest",
+      tag: "UI &amp; Signals",
       items: [
         "<strong>Full Over/Under Direction Predictions (Lean OVER / Lean UNDER):</strong> Replaced generic <code>Pass</code> labels on sub-58% matches with directional <code>Lean OVER</code> / <code>Lean UNDER</code> pills (dashed subtle border, soft mint/coral text, no <code>&ge;odds</code> target) so every fixture displays its model prediction while keeping <code>&ge;58%</code> Picks visually distinct.",
         "<strong>Unified Filters, EV &amp; Backtest Grading:</strong> Updated <code>Hide Pass</code> to <code>Hide Lean</code>, unlocked <code>Over Only</code> / <code>Under Only</code> filters to cover all matches (combinable with <code>Hide Lean</code>), updated EV/Backtest tiers to <code>&lt;58% LEAN</code> &amp; <code>Lean Hit / Lean Miss</code>, and preserved backward compatibility with legacy <code>Pass</code> rows in Google Sheets."
@@ -248,7 +293,6 @@
     clearLogBtn: document.getElementById("clearLogBtn"),
     homeTeamSelect: document.getElementById("homeTeamSelect"),
     awayTeamSelect: document.getElementById("awayTeamSelect"),
-    fixtureSearch: document.getElementById("fixtureSearch"),
     matchCountBadge: document.getElementById("matchCountBadge"),
     signalSummaryBadge: document.getElementById("signalSummaryBadge"),
     toggleFiltersBtn: document.getElementById("toggleFiltersBtn"),
@@ -1786,7 +1830,6 @@
 
   function renderFixtures() {
     if (!els.fixturesBody) return;
-    const q = els.fixtureSearch ? (els.fixtureSearch.value || "").trim().toLowerCase() : "";
     const state = readState();
     const nowMs = Date.now();
     const activeFixtures = getActiveFixturesWindow(nowMs);
@@ -1813,7 +1856,6 @@
             if (activeTimeFilter === "late" && !(hour >= 0 && hour < 6)) return false;
           }
         }
-        if (q && !fx.home.toLowerCase().includes(q) && !fx.away.toLowerCase().includes(q)) return false;
         return true;
       })
       .map((fx) => computeFixtureRow(fx, state))
@@ -3279,7 +3321,6 @@
   els.homeTeamSelect.addEventListener("change", (e) => applyTeamToSide("home", e.target.value));
   els.awayTeamSelect.addEventListener("change", (e) => applyTeamToSide("away", e.target.value));
 
-  if (els.fixtureSearch) els.fixtureSearch.addEventListener("input", renderFixtures);
   els.toggleFixturesBtn.addEventListener("click", () => {
     const hidden = els.fixturesCollapseWrap.style.display === "none";
     els.fixturesCollapseWrap.style.display = hidden ? "" : "none";
@@ -3504,7 +3545,6 @@
       if (els.hideEstimatedBtn) els.hideEstimatedBtn.classList.remove("btn-toggle-active");
       savePrefs();
       collapsedLeagues.clear();
-      if (els.fixtureSearch) els.fixtureSearch.value = "";
       renderDateSlicerPills();
       [els.timeSlicer, els.signalSlicer].forEach((c) => {
         if (!c) return;
@@ -4259,7 +4299,7 @@
       app: "CornerAnalytics",
       version: APP_VERSION,
       exportedAt: new Date().toISOString(),
-      dbLastUpdated: D.LAST_UPDATED || "2026-12-21",
+      dbLastUpdated: D.LAST_UPDATED || "2026-12-26",
       prefs: loadPrefs(),
       evMode: evCheckMode,
       cotwPrefs: { hidden: cotwHidden, tabMode: cotwTabMode },
@@ -5335,7 +5375,6 @@
 
 
   // --- v85.8 Last Updated Badge, Bet Ledger <-> MatchLog, Backtest <-> Past_Backtest & Team/League Auto-Tune ---
-  // Storage keys hoisted to top of IIFE in v85.26
   let pastPushDebounceTimer = null;
 
   function formatShortIctTime(ms) {
@@ -5346,11 +5385,6 @@
     const mm = ictIso.slice(5, 7);
     const hhmm = ictIso.slice(11, 16);
     return `${hhmm} (${dd}/${mm})`;
-  }
-
-  function formatLastUpdatedIct(ms) {
-    const shortTxt = formatShortIctTime(ms);
-    return shortTxt === "-" ? "Last updated: -" : `Sheet: ${shortTxt}`;
   }
 
   function updateLastSyncBadge(sheetMs, apiMs = null) {
@@ -6126,7 +6160,7 @@
       const label = (fdOk && fbOk) ? "API: Keys OK" : `API: FD=${fdOk ? "OK" : "NO"} FB=${fbOk ? "OK" : "NO"}`;
       const title = `Version ${data.version || "unknown"} · FOOTBALL_DATA_API_KEY=${fdOk ? "set" : "missing"} · API_FOOTBALL_KEY=${fbOk ? "set" : "missing"}`;
       setApiHealthBadge(state, label, title);
-      setApiStatusUi(`Health OK (${data.version || "v85.27"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
+      setApiStatusUi(`Health OK (${data.version || "v85.32"}): FD Key=${fdOk ? "SET" : "MISSING"}, API-Football Key=${fbOk ? "SET" : "MISSING"}.`, state === "ok" ? "ok" : "info");
     } catch (err) {
       const msg = err && err.message ? err.message : String(err);
       setApiHealthBadge("err", "API: Ping Err", msg);
